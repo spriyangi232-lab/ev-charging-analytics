@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/warehouse/
+warehouse/target/
+warehouse/logs/
+warehouse/dbt_packages/
+logs/
+*.part
+.env
+.claude/
+*.egg-info/

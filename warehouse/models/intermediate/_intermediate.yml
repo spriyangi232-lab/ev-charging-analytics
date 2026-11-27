@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: int_sessions_flagged
+    description: >
+      All source sessions with derived measures, era and data-quality flags.
+      A session is valid (kept in the fact table) when it is not a duplicate,
+      has energy and both charge timestamps, a charge duration of 0-24 h and an
+      average power within the site's Level-2 limit. Zero-energy sessions are
+      real (car plugged in, nothing delivered) and are kept but flagged.
+    columns:
+      - name: session_id
+        tests: [unique, not_null]
+      - name: era
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['free', 'paid_pre_covid', 'paid_covid']

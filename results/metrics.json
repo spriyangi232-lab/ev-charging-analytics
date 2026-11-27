@@ -1,0 +1,1402 @@
+{
+  "data_quality": {
+    "raw_rows": 40972,
+    "staged_rows": 40972,
+    "fact_rows": 40338,
+    "rows_removed": 634,
+    "pct_rows_kept": 0.9845,
+    "flags": {
+      "dq_duplicate_request": 147,
+      "dq_missing_energy": 487,
+      "dq_missing_charge_times": 4371,
+      "dq_negative_charge_duration": 833,
+      "dq_charge_over_24h": 0,
+      "dq_power_above_site_max": 4575,
+      "dq_rounded_charge_time": 14495,
+      "dq_nonpositive_request": 8,
+      "dq_negative_plug_duration": 0,
+      "dq_zero_energy": 305
+    },
+    "charge_time_source": {
+      "imputed_max_power": 5874,
+      "imputed_median_power": 3861,
+      "observed": 30603
+    },
+    "pct_sessions_observed_timing": 0.7587,
+    "energy_kwh_by_charge_time_source": {
+      "imputed_max_power": 54975.0,
+      "observed": 347435.0,
+      "imputed_median_power": 41442.0
+    },
+    "fact_null_share": {
+      "vehicle_model": 0.1861,
+      "kwh_requested": 0.0002,
+      "plugged_in_at": 0.6418,
+      "unplugged_at": 0.6418,
+      "max_power_kw": 0.0954,
+      "avg_power_kw": 0.2413
+    }
+  },
+  "analytics": {
+    "overview": {
+      "sessions": 40338,
+      "drivers": 397,
+      "stations": 141,
+      "energy_mwh": 443.9,
+      "avg_kwh_per_session": 11.0,
+      "median_charge_hours": 2.48,
+      "first_day": "2016-11-03",
+      "last_day": "2021-10-11",
+      "share_zero_energy": 0.0068
+    },
+    "era_summary": [
+      {
+        "era": "free",
+        "workdays": 646,
+        "avg_sessions_per_workday": 39.7,
+        "avg_kwh_per_workday": 430.4,
+        "avg_drivers_per_workday": 37.8,
+        "max_hourly_kw": 201.2,
+        "max_concurrent_sessions": 41,
+        "revenue_usd": 0.0
+      },
+      {
+        "era": "paid_pre_covid",
+        "workdays": 197,
+        "avg_sessions_per_workday": 49.9,
+        "avg_kwh_per_workday": 569.2,
+        "avg_drivers_per_workday": 45.9,
+        "max_hourly_kw": 176.2,
+        "max_concurrent_sessions": 63,
+        "revenue_usd": 12717.0
+      },
+      {
+        "era": "paid_covid",
+        "workdays": 410,
+        "avg_sessions_per_workday": 9.3,
+        "avg_kwh_per_workday": 100.6,
+        "avg_drivers_per_workday": 8.5,
+        "max_hourly_kw": 60.1,
+        "max_concurrent_sessions": 15,
+        "revenue_usd": 4944.0
+      }
+    ],
+    "session_behaviour_by_era": [
+      {
+        "era": "free",
+        "sessions": 26246,
+        "avg_kwh": 10.86,
+        "avg_kwh_requested": 14.57,
+        "median_request_to_delivered_ratio": 1.41,
+        "share_over_requested": 0.783,
+        "avg_charge_hours": 2.44,
+        "avg_expected_stay_hours": 6.2
+      },
+      {
+        "era": "paid_pre_covid",
+        "sessions": 10106,
+        "avg_kwh": 11.43,
+        "avg_kwh_requested": 17.16,
+        "median_request_to_delivered_ratio": 1.34,
+        "share_over_requested": 0.806,
+        "avg_charge_hours": 3.55,
+        "avg_expected_stay_hours": 6.53
+      },
+      {
+        "era": "paid_covid",
+        "sessions": 3986,
+        "avg_kwh": 10.88,
+        "avg_kwh_requested": 22.75,
+        "median_request_to_delivered_ratio": 1.99,
+        "share_over_requested": 0.907,
+        "avg_charge_hours": 3.41,
+        "avg_expected_stay_hours": 7.8
+      }
+    ],
+    "idle_time_paid_era": {
+      "sessions_with_plug_times": 14448,
+      "avg_plug_hours": 6.08,
+      "avg_charge_hours": 3.5,
+      "avg_idle_hours": 2.63,
+      "idle_share_of_plug_time": 0.433,
+      "share_idle_over_2h": 0.471,
+      "total_idle_port_hours": 37986.0
+    },
+    "departure_accuracy": {
+      "sessions": 14448,
+      "median_abs_error_hours": 1.65,
+      "share_within_30_min": 0.208,
+      "share_left_early": 0.446,
+      "share_left_late": 0.345
+    },
+    "hourly_profile": [
+      {
+        "hour_of_day": 0,
+        "avg_kw": 0.02,
+        "avg_sessions_charging": 0.01
+      },
+      {
+        "hour_of_day": 1,
+        "avg_kw": 0.02,
+        "avg_sessions_charging": 0.01
+      },
+      {
+        "hour_of_day": 2,
+        "avg_kw": 0.01,
+        "avg_sessions_charging": 0.01
+      },
+      {
+        "hour_of_day": 3,
+        "avg_kw": 0.01,
+        "avg_sessions_charging": 0.01
+      },
+      {
+        "hour_of_day": 4,
+        "avg_kw": 0.01,
+        "avg_sessions_charging": 0.01
+      },
+      {
+        "hour_of_day": 5,
+        "avg_kw": 0.27,
+        "avg_sessions_charging": 0.23
+      },
+      {
+        "hour_of_day": 6,
+        "avg_kw": 5.4,
+        "avg_sessions_charging": 3.05
+      },
+      {
+        "hour_of_day": 7,
+        "avg_kw": 30.6,
+        "avg_sessions_charging": 12.92
+      },
+      {
+        "hour_of_day": 8,
+        "avg_kw": 79.74,
+        "avg_sessions_charging": 25.86
+      },
+      {
+        "hour_of_day": 9,
+        "avg_kw": 91.8,
+        "avg_sessions_charging": 26.87
+      },
+      {
+        "hour_of_day": 10,
+        "avg_kw": 68.29,
+        "avg_sessions_charging": 21.48
+      },
+      {
+        "hour_of_day": 11,
+        "avg_kw": 45.97,
+        "avg_sessions_charging": 15.47
+      },
+      {
+        "hour_of_day": 12,
+        "avg_kw": 36.73,
+        "avg_sessions_charging": 12.62
+      },
+      {
+        "hour_of_day": 13,
+        "avg_kw": 36.38,
+        "avg_sessions_charging": 11.42
+      },
+      {
+        "hour_of_day": 14,
+        "avg_kw": 30.36,
+        "avg_sessions_charging": 9.57
+      },
+      {
+        "hour_of_day": 15,
+        "avg_kw": 20.41,
+        "avg_sessions_charging": 6.89
+      },
+      {
+        "hour_of_day": 16,
+        "avg_kw": 10.95,
+        "avg_sessions_charging": 4.31
+      },
+      {
+        "hour_of_day": 17,
+        "avg_kw": 3.78,
+        "avg_sessions_charging": 1.81
+      },
+      {
+        "hour_of_day": 18,
+        "avg_kw": 1.14,
+        "avg_sessions_charging": 0.56
+      },
+      {
+        "hour_of_day": 19,
+        "avg_kw": 0.43,
+        "avg_sessions_charging": 0.19
+      },
+      {
+        "hour_of_day": 20,
+        "avg_kw": 0.21,
+        "avg_sessions_charging": 0.08
+      },
+      {
+        "hour_of_day": 21,
+        "avg_kw": 0.14,
+        "avg_sessions_charging": 0.06
+      },
+      {
+        "hour_of_day": 22,
+        "avg_kw": 0.09,
+        "avg_sessions_charging": 0.03
+      },
+      {
+        "hour_of_day": 23,
+        "avg_kw": 0.05,
+        "avg_sessions_charging": 0.01
+      }
+    ],
+    "powertrain_mix": [
+      {
+        "powertrain": "BEV",
+        "sessions": 19094,
+        "drivers": 149,
+        "avg_kwh": 12.99,
+        "avg_charge_hours": 2.81
+      },
+      {
+        "powertrain": "PHEV",
+        "sessions": 13736,
+        "drivers": 81,
+        "avg_kwh": 7.65,
+        "avg_charge_hours": 2.32
+      },
+      {
+        "powertrain": "Unknown",
+        "sessions": 7508,
+        "drivers": 193,
+        "avg_kwh": 12.08,
+        "avg_charge_hours": 3.71
+      }
+    ],
+    "driver_concentration": {
+      "top10pct_energy_share": 0.434,
+      "top20pct_energy_share": 0.648,
+      "drivers": 397
+    },
+    "station_utilisation": [
+      {
+        "station_group": "LV22",
+        "ports": 20,
+        "avg_monthly_utilisation": 0.272,
+        "max_monthly_utilisation": 0.557,
+        "sessions": 3207.0
+      },
+      {
+        "station_group": "LV21",
+        "ports": 18,
+        "avg_monthly_utilisation": 0.229,
+        "max_monthly_utilisation": 0.746,
+        "sessions": 2540.0
+      },
+      {
+        "station_group": "PED",
+        "ports": 36,
+        "avg_monthly_utilisation": 0.223,
+        "max_monthly_utilisation": 0.614,
+        "sessions": 28008.0
+      },
+      {
+        "station_group": "LV11",
+        "ports": 16,
+        "avg_monthly_utilisation": 0.152,
+        "max_monthly_utilisation": 0.308,
+        "sessions": 978.0
+      },
+      {
+        "station_group": "LV23",
+        "ports": 18,
+        "avg_monthly_utilisation": 0.117,
+        "max_monthly_utilisation": 0.361,
+        "sessions": 546.0
+      },
+      {
+        "station_group": "LV32",
+        "ports": 17,
+        "avg_monthly_utilisation": 0.084,
+        "max_monthly_utilisation": 0.399,
+        "sessions": 539.0
+      },
+      {
+        "station_group": "LV31",
+        "ports": 15,
+        "avg_monthly_utilisation": 0.025,
+        "max_monthly_utilisation": 0.071,
+        "sessions": 54.0
+      }
+    ],
+    "weather_effect": [
+      {
+        "temp_band": "below 0C",
+        "workdays": 189,
+        "avg_sessions": 40.2,
+        "avg_kwh_per_session": 11.4,
+        "share_snow_days": 0.148
+      },
+      {
+        "temp_band": "0-10C",
+        "workdays": 288,
+        "avg_sessions": 42.1,
+        "avg_kwh_per_session": 10.69,
+        "share_snow_days": 0.08
+      },
+      {
+        "temp_band": "10-20C",
+        "workdays": 214,
+        "avg_sessions": 43.2,
+        "avg_kwh_per_session": 10.12,
+        "share_snow_days": 0.0
+      },
+      {
+        "temp_band": "20C+",
+        "workdays": 152,
+        "avg_sessions": 42.6,
+        "avg_kwh_per_session": 10.28,
+        "share_snow_days": 0.0
+      }
+    ],
+    "weekday_pattern": [
+      {
+        "dow_name": "Mon",
+        "iso_dow": 1,
+        "avg_sessions": 44.5
+      },
+      {
+        "dow_name": "Tue",
+        "iso_dow": 2,
+        "avg_sessions": 42.5
+      },
+      {
+        "dow_name": "Wed",
+        "iso_dow": 3,
+        "avg_sessions": 40.8
+      },
+      {
+        "dow_name": "Thu",
+        "iso_dow": 4,
+        "avg_sessions": 43.9
+      },
+      {
+        "dow_name": "Fri",
+        "iso_dow": 5,
+        "avg_sessions": 38.9
+      },
+      {
+        "dow_name": "Sat",
+        "iso_dow": 6,
+        "avg_sessions": 1.3
+      },
+      {
+        "dow_name": "Sun",
+        "iso_dow": 7,
+        "avg_sessions": 1.3
+      }
+    ],
+    "monthly_trend": [
+      {
+        "year_month": "2016-11",
+        "sessions": 179.0,
+        "energy_kwh": 1502.8,
+        "avg_workday_drivers": 7.9,
+        "era": "free"
+      },
+      {
+        "year_month": "2016-12",
+        "sessions": 204.0,
+        "energy_kwh": 1670.7,
+        "avg_workday_drivers": 8.7,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-01",
+        "sessions": 317.0,
+        "energy_kwh": 2781.8,
+        "avg_workday_drivers": 13.9,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-02",
+        "sessions": 620.0,
+        "energy_kwh": 5420.8,
+        "avg_workday_drivers": 30.6,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-03",
+        "sessions": 807.0,
+        "energy_kwh": 7116.8,
+        "avg_workday_drivers": 33.1,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-04",
+        "sessions": 739.0,
+        "energy_kwh": 6842.7,
+        "avg_workday_drivers": 35.8,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-05",
+        "sessions": 775.0,
+        "energy_kwh": 6796.7,
+        "avg_workday_drivers": 33.3,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-06",
+        "sessions": 753.0,
+        "energy_kwh": 6734.8,
+        "avg_workday_drivers": 32.8,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-07",
+        "sessions": 738.0,
+        "energy_kwh": 6787.5,
+        "avg_workday_drivers": 35.5,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-08",
+        "sessions": 812.0,
+        "energy_kwh": 7723.9,
+        "avg_workday_drivers": 33.8,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-09",
+        "sessions": 728.0,
+        "energy_kwh": 6987.0,
+        "avg_workday_drivers": 34.6,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-10",
+        "sessions": 935.0,
+        "energy_kwh": 9153.5,
+        "avg_workday_drivers": 41.5,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-11",
+        "sessions": 835.0,
+        "energy_kwh": 7683.6,
+        "avg_workday_drivers": 37.5,
+        "era": "free"
+      },
+      {
+        "year_month": "2017-12",
+        "sessions": 780.0,
+        "energy_kwh": 7614.8,
+        "avg_workday_drivers": 36.6,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-01",
+        "sessions": 970.0,
+        "energy_kwh": 9381.0,
+        "avg_workday_drivers": 42.3,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-02",
+        "sessions": 790.0,
+        "energy_kwh": 7596.9,
+        "avg_workday_drivers": 39.4,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-03",
+        "sessions": 920.0,
+        "energy_kwh": 8247.4,
+        "avg_workday_drivers": 39.4,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-04",
+        "sessions": 936.0,
+        "energy_kwh": 8514.0,
+        "avg_workday_drivers": 42.4,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-05",
+        "sessions": 978.0,
+        "energy_kwh": 8964.6,
+        "avg_workday_drivers": 41.9,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-06",
+        "sessions": 880.0,
+        "energy_kwh": 8986.9,
+        "avg_workday_drivers": 39.2,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-07",
+        "sessions": 895.0,
+        "energy_kwh": 9248.8,
+        "avg_workday_drivers": 39.7,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-08",
+        "sessions": 1048.0,
+        "energy_kwh": 11157.9,
+        "avg_workday_drivers": 42.5,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-09",
+        "sessions": 979.0,
+        "energy_kwh": 10677.9,
+        "avg_workday_drivers": 47.1,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-10",
+        "sessions": 1170.0,
+        "energy_kwh": 14853.5,
+        "avg_workday_drivers": 48.5,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-11",
+        "sessions": 975.0,
+        "energy_kwh": 12866.4,
+        "avg_workday_drivers": 43.6,
+        "era": "free"
+      },
+      {
+        "year_month": "2018-12",
+        "sessions": 894.0,
+        "energy_kwh": 11705.3,
+        "avg_workday_drivers": 41.5,
+        "era": "free"
+      },
+      {
+        "year_month": "2019-01",
+        "sessions": 1109.0,
+        "energy_kwh": 14990.3,
+        "avg_workday_drivers": 47.3,
+        "era": "free"
+      },
+      {
+        "year_month": "2019-02",
+        "sessions": 1033.0,
+        "energy_kwh": 14571.2,
+        "avg_workday_drivers": 51.1,
+        "era": "free"
+      },
+      {
+        "year_month": "2019-03",
+        "sessions": 1084.0,
+        "energy_kwh": 15141.1,
+        "avg_workday_drivers": 48.3,
+        "era": "free"
+      },
+      {
+        "year_month": "2019-04",
+        "sessions": 1356.0,
+        "energy_kwh": 19228.8,
+        "avg_workday_drivers": 56.7,
+        "era": "free"
+      },
+      {
+        "year_month": "2019-05",
+        "sessions": 1016.0,
+        "energy_kwh": 14091.2,
+        "avg_workday_drivers": 42.6,
+        "era": "free"
+      },
+      {
+        "year_month": "2019-06",
+        "sessions": 968.0,
+        "energy_kwh": 10163.3,
+        "avg_workday_drivers": 42.9,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2019-07",
+        "sessions": 890.0,
+        "energy_kwh": 10068.4,
+        "avg_workday_drivers": 37.0,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2019-08",
+        "sessions": 1139.0,
+        "energy_kwh": 12648.2,
+        "avg_workday_drivers": 47.1,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2019-09",
+        "sessions": 1169.0,
+        "energy_kwh": 12866.5,
+        "avg_workday_drivers": 53.1,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2019-10",
+        "sessions": 1204.0,
+        "energy_kwh": 13705.4,
+        "avg_workday_drivers": 47.7,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2019-11",
+        "sessions": 946.0,
+        "energy_kwh": 10986.5,
+        "avg_workday_drivers": 42.3,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2019-12",
+        "sessions": 1111.0,
+        "energy_kwh": 13076.3,
+        "avg_workday_drivers": 47.9,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2020-01",
+        "sessions": 1240.0,
+        "energy_kwh": 15111.5,
+        "avg_workday_drivers": 53.9,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2020-02",
+        "sessions": 950.0,
+        "energy_kwh": 11921.8,
+        "avg_workday_drivers": 44.5,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2020-03",
+        "sessions": 568.0,
+        "energy_kwh": 5621.6,
+        "avg_workday_drivers": 23.1,
+        "era": "paid_pre_covid"
+      },
+      {
+        "year_month": "2020-04",
+        "sessions": 23.0,
+        "energy_kwh": 215.3,
+        "avg_workday_drivers": 1.0,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-05",
+        "sessions": 95.0,
+        "energy_kwh": 917.3,
+        "avg_workday_drivers": 4.5,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-06",
+        "sessions": 204.0,
+        "energy_kwh": 2295.8,
+        "avg_workday_drivers": 8.4,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-07",
+        "sessions": 201.0,
+        "energy_kwh": 2218.5,
+        "avg_workday_drivers": 8.3,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-08",
+        "sessions": 214.0,
+        "energy_kwh": 2376.0,
+        "avg_workday_drivers": 9.2,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-09",
+        "sessions": 271.0,
+        "energy_kwh": 2763.8,
+        "avg_workday_drivers": 11.1,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-10",
+        "sessions": 246.0,
+        "energy_kwh": 2576.9,
+        "avg_workday_drivers": 9.5,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-11",
+        "sessions": 187.0,
+        "energy_kwh": 2147.2,
+        "avg_workday_drivers": 8.5,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2020-12",
+        "sessions": 220.0,
+        "energy_kwh": 2540.3,
+        "avg_workday_drivers": 8.8,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-01",
+        "sessions": 224.0,
+        "energy_kwh": 2329.5,
+        "avg_workday_drivers": 10.6,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-02",
+        "sessions": 256.0,
+        "energy_kwh": 2416.9,
+        "avg_workday_drivers": 11.2,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-03",
+        "sessions": 255.0,
+        "energy_kwh": 2836.4,
+        "avg_workday_drivers": 10.1,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-04",
+        "sessions": 324.0,
+        "energy_kwh": 3668.1,
+        "avg_workday_drivers": 14.0,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-05",
+        "sessions": 46.0,
+        "energy_kwh": 533.5,
+        "avg_workday_drivers": 2.1,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-06",
+        "sessions": 183.0,
+        "energy_kwh": 1853.8,
+        "avg_workday_drivers": 6.5,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-07",
+        "sessions": 275.0,
+        "energy_kwh": 3206.2,
+        "avg_workday_drivers": 11.6,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-08",
+        "sessions": 271.0,
+        "energy_kwh": 3196.0,
+        "avg_workday_drivers": 10.6,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-09",
+        "sessions": 307.0,
+        "energy_kwh": 3485.5,
+        "avg_workday_drivers": 13.3,
+        "era": "paid_covid"
+      },
+      {
+        "year_month": "2021-10",
+        "sessions": 96.0,
+        "energy_kwh": 1064.2,
+        "avg_workday_drivers": 3.8,
+        "era": "paid_covid"
+      }
+    ],
+    "headline": {
+      "covid_drop_sessions_per_workday": -0.8136,
+      "peak_hour": 9,
+      "peak_hour_avg_kw": 91.8,
+      "peak_to_average_load_ratio": 4.7605,
+      "share_of_daily_energy_07_to_11": 0.5843
+    }
+  },
+  "session_models": {
+    "energy": {
+      "target": "energy_kwh delivered",
+      "train_rows": 29244,
+      "train_period": [
+        "2016-11-03",
+        "2019-08-30"
+      ],
+      "test_period": [
+        "2019-09-01",
+        "2020-03-14"
+      ],
+      "test": {
+        "rows": 7100,
+        "baseline_driver_request": {
+          "mae": 6.1164,
+          "rmse": 10.1171,
+          "r2": -0.63
+        },
+        "baseline_driver_history_mean": {
+          "mae": 3.7542,
+          "rmse": 5.7618,
+          "r2": 0.4713
+        },
+        "lightgbm": {
+          "mae": 3.0213,
+          "rmse": 4.5847,
+          "r2": 0.6653
+        }
+      },
+      "covid_shift_test": {
+        "rows": 3986,
+        "baseline_driver_request": {
+          "mae": 11.9259,
+          "rmse": 16.8358,
+          "r2": -4.2627
+        },
+        "baseline_driver_history_mean": {
+          "mae": 3.6067,
+          "rmse": 5.7206,
+          "r2": 0.3924
+        },
+        "lightgbm": {
+          "mae": 4.4954,
+          "rmse": 6.2329,
+          "r2": 0.2787
+        }
+      },
+      "mae_reduction_vs_driver_request": 0.506,
+      "mae_reduction_vs_best_baseline": 0.1952,
+      "best_iteration": 92,
+      "shap_top_features": [
+        {
+          "feature": "hist_energy_mean",
+          "mean_abs_shap": 2.4173
+        },
+        {
+          "feature": "miles_requested",
+          "mean_abs_shap": 1.361
+        },
+        {
+          "feature": "kwh_requested",
+          "mean_abs_shap": 0.9626
+        },
+        {
+          "feature": "hist_delivered_to_requested",
+          "mean_abs_shap": 0.6091
+        },
+        {
+          "feature": "days_since_last",
+          "mean_abs_shap": 0.3876
+        },
+        {
+          "feature": "hist_energy_last",
+          "mean_abs_shap": 0.2628
+        },
+        {
+          "feature": "is_paid_int",
+          "mean_abs_shap": 0.1525
+        },
+        {
+          "feature": "request_hour_frac",
+          "mean_abs_shap": 0.1435
+        },
+        {
+          "feature": "expected_stay_hours",
+          "mean_abs_shap": 0.1352
+        },
+        {
+          "feature": "hist_sessions",
+          "mean_abs_shap": 0.1243
+        }
+      ]
+    },
+    "stay": {
+      "target": "plug_hours (time until unplug)",
+      "train_rows": 10804,
+      "test_rows": 3602,
+      "split_date": "2020-06-24",
+      "baseline_driver_expected_departure": {
+        "mae": 3.4653,
+        "rmse": 8.3296,
+        "r2": -7.3019
+      },
+      "baseline_driver_history_mean": {
+        "mae": 2.0901,
+        "rmse": 2.7483,
+        "r2": 0.0962
+      },
+      "lightgbm": {
+        "mae": 1.7103,
+        "rmse": 2.267,
+        "r2": 0.385
+      },
+      "share_within_1h": {
+        "driver_expected_departure": 0.2676,
+        "lightgbm": 0.3995
+      },
+      "best_iteration": 232,
+      "shap_top_features": [
+        {
+          "feature": "request_hour_frac",
+          "mean_abs_shap": 0.9547
+        },
+        {
+          "feature": "hist_plug_hours_mean",
+          "mean_abs_shap": 0.668
+        },
+        {
+          "feature": "expected_stay_hours",
+          "mean_abs_shap": 0.4318
+        },
+        {
+          "feature": "hist_departure_error_mean",
+          "mean_abs_shap": 0.2269
+        },
+        {
+          "feature": "days_since_last",
+          "mean_abs_shap": 0.1387
+        },
+        {
+          "feature": "hist_sessions",
+          "mean_abs_shap": 0.1074
+        },
+        {
+          "feature": "hist_energy_mean",
+          "mean_abs_shap": 0.098
+        },
+        {
+          "feature": "iso_dow",
+          "mean_abs_shap": 0.0952
+        },
+        {
+          "feature": "hist_idle_hours_mean",
+          "mean_abs_shap": 0.0512
+        },
+        {
+          "feature": "month",
+          "mean_abs_shap": 0.049
+        }
+      ],
+      "mae_reduction_vs_driver_estimate": 0.5064
+    },
+    "idle_risk": {
+      "target": "idle_hours > 2 after charging finished",
+      "positive_rate_test": 0.3942,
+      "roc_auc": 0.7918,
+      "average_precision": 0.7218,
+      "baseline_rule_expected_stay_gt_6h": {
+        "roc_auc": 0.6033,
+        "precision": 0.4706,
+        "recall": 0.6873
+      },
+      "precision_top20pct": 0.7819,
+      "recall_top20pct": 0.3965,
+      "shap_top_features": [
+        {
+          "feature": "request_hour_frac",
+          "mean_abs_shap": 0.4443
+        },
+        {
+          "feature": "temp_mean_c",
+          "mean_abs_shap": 0.2484
+        },
+        {
+          "feature": "kwh_requested",
+          "mean_abs_shap": 0.2457
+        },
+        {
+          "feature": "hist_plug_hours_mean",
+          "mean_abs_shap": 0.2437
+        },
+        {
+          "feature": "expected_stay_hours",
+          "mean_abs_shap": 0.2361
+        },
+        {
+          "feature": "hist_departure_error_mean",
+          "mean_abs_shap": 0.2019
+        },
+        {
+          "feature": "hist_idle_hours_mean",
+          "mean_abs_shap": 0.1772
+        },
+        {
+          "feature": "days_since_last",
+          "mean_abs_shap": 0.1505
+        },
+        {
+          "feature": "hist_energy_mean",
+          "mean_abs_shap": 0.1489
+        },
+        {
+          "feature": "hist_sessions",
+          "mean_abs_shap": 0.1437
+        }
+      ]
+    }
+  },
+  "causal_pricing": {
+    "design": "Difference-in-differences, Feb-May vs Jun-Sep, 2019 (price introduced 2019-05-31) vs 2018",
+    "outcomes": {
+      "sessions_per_workday": "Sessions per workday",
+      "kwh_per_session": "kWh per session",
+      "kwh_requested": "kWh requested per session",
+      "share_small_topups": "Share of sessions < 5 kWh"
+    },
+    "effects": {
+      "sessions_per_workday": {
+        "effect": 0.0673,
+        "std_error": 0.0535,
+        "ci95": [
+          -0.0375,
+          0.1721
+        ],
+        "p_value": 0.2083,
+        "relative_effect": 0.1851,
+        "means": {
+          "control_before": 0.3686,
+          "control_after": 0.3671,
+          "treated_before": 0.3635,
+          "treated_after": 0.4292
+        },
+        "n_driver_windows": 348,
+        "n_drivers": 142
+      },
+      "kwh_per_session": {
+        "effect": -2.7769,
+        "std_error": 0.8638,
+        "ci95": [
+          -4.4698,
+          -1.0839
+        ],
+        "p_value": 0.0013,
+        "relative_effect": -0.2151,
+        "means": {
+          "control_before": 9.7135,
+          "control_after": 10.8615,
+          "treated_before": 12.9087,
+          "treated_after": 11.2799
+        },
+        "n_driver_windows": 348,
+        "n_drivers": 142
+      },
+      "kwh_requested": {
+        "effect": -1.844,
+        "std_error": 1.5876,
+        "ci95": [
+          -4.9556,
+          1.2677
+        ],
+        "p_value": 0.2454,
+        "relative_effect": -0.1019,
+        "means": {
+          "control_before": 14.1003,
+          "control_after": 14.0936,
+          "treated_before": 18.0947,
+          "treated_after": 16.244
+        },
+        "n_driver_windows": 348,
+        "n_drivers": 142
+      },
+      "share_small_topups": {
+        "effect": 0.0832,
+        "std_error": 0.0526,
+        "ci95": [
+          -0.0198,
+          0.1863
+        ],
+        "p_value": 0.1135,
+        "relative_effect": 0.825,
+        "means": {
+          "control_before": 0.2469,
+          "control_after": 0.218,
+          "treated_before": 0.1009,
+          "treated_after": 0.1552
+        },
+        "n_driver_windows": 348,
+        "n_drivers": 142
+      }
+    },
+    "naive_before_after": {
+      "sessions_per_workday": 0.0657,
+      "kwh_per_session": -1.6288,
+      "kwh_requested": -1.8507,
+      "share_small_topups": 0.0543
+    },
+    "placebo_2018_vs_2017": {
+      "sessions_per_workday": {
+        "effect": 0.0161,
+        "std_error": 0.0339,
+        "ci95": [
+          -0.0504,
+          0.0826
+        ],
+        "p_value": 0.6345,
+        "relative_effect": 0.0438,
+        "means": {
+          "control_before": 0.4189,
+          "control_after": 0.4012,
+          "treated_before": 0.3686,
+          "treated_after": 0.3671
+        },
+        "n_driver_windows": 390,
+        "n_drivers": 128
+      },
+      "kwh_per_session": {
+        "effect": 0.8499,
+        "std_error": 0.5146,
+        "ci95": [
+          -0.1586,
+          1.8585
+        ],
+        "p_value": 0.0986,
+        "relative_effect": 0.0875,
+        "means": {
+          "control_before": 9.0053,
+          "control_after": 9.3034,
+          "treated_before": 9.7135,
+          "treated_after": 10.8615
+        },
+        "n_driver_windows": 390,
+        "n_drivers": 128
+      },
+      "kwh_requested": {
+        "effect": -0.257,
+        "std_error": 0.5448,
+        "ci95": [
+          -1.3248,
+          0.8109
+        ],
+        "p_value": 0.6371,
+        "relative_effect": -0.0182,
+        "means": {
+          "control_before": 13.0684,
+          "control_after": 13.3187,
+          "treated_before": 14.1003,
+          "treated_after": 14.0936
+        },
+        "n_driver_windows": 390,
+        "n_drivers": 128
+      },
+      "share_small_topups": {
+        "effect": -0.0234,
+        "std_error": 0.0426,
+        "ci95": [
+          -0.1069,
+          0.0602
+        ],
+        "p_value": 0.5836,
+        "relative_effect": -0.0946,
+        "means": {
+          "control_before": 0.2626,
+          "control_after": 0.2571,
+          "treated_before": 0.2469,
+          "treated_after": 0.218
+        },
+        "n_driver_windows": 390,
+        "n_drivers": 128
+      }
+    },
+    "site_level_did": {
+      "avg_energy_kwh": {
+        "effect": -4.3719,
+        "ci95": [
+          -4.9879,
+          -3.7558
+        ],
+        "p_value": 0.0,
+        "days": 334
+      },
+      "sessions": {
+        "effect": -6.2329,
+        "ci95": [
+          -13.0791,
+          0.6133
+        ],
+        "p_value": 0.0744,
+        "days": 334
+      }
+    },
+    "site_level_placebo_2018_vs_2017": {
+      "avg_energy_kwh": {
+        "effect": 0.8671,
+        "ci95": [
+          0.2957,
+          1.4386
+        ],
+        "p_value": 0.0029,
+        "days": 335
+      },
+      "sessions": {
+        "effect": 1.6461,
+        "ci95": [
+          -1.7051,
+          4.9972
+        ],
+        "p_value": 0.3357,
+        "days": 335
+      }
+    },
+    "driver_id_churn": {
+      "ids_last_seen_may_2019": 88,
+      "ids_first_seen_jun_2019": 59,
+      "median_ids_first_seen_per_month_2018": 4.0
+    },
+    "drivers_treated_year": 60,
+    "drivers_control_year": 114
+  },
+  "forecast": {
+    "target": "site energy kWh per day",
+    "folds": 6,
+    "fold_days": 28,
+    "backtest_period": [
+      "2019-09-30",
+      "2020-03-15"
+    ],
+    "scores": {
+      "seasonal_naive": {
+        "wape_workdays": 0.336,
+        "mae_kwh_workdays": 200.7083,
+        "wape_by_fold": [
+          0.1577,
+          0.4084,
+          0.4013,
+          0.5351,
+          0.3238,
+          0.2039
+        ]
+      },
+      "weekday_mean": {
+        "wape_workdays": 0.3043,
+        "mae_kwh_workdays": 181.7834,
+        "wape_by_fold": [
+          0.1173,
+          0.3296,
+          0.4291,
+          0.4324,
+          0.2784,
+          0.2483
+        ]
+      },
+      "ridge": {
+        "wape_workdays": 0.2663,
+        "mae_kwh_workdays": 159.0816,
+        "wape_by_fold": [
+          0.1312,
+          0.3183,
+          0.3484,
+          0.3403,
+          0.2344,
+          0.2319
+        ]
+      },
+      "lightgbm": {
+        "wape_workdays": 0.2449,
+        "mae_kwh_workdays": 146.3094,
+        "wape_by_fold": [
+          0.1465,
+          0.2809,
+          0.3073,
+          0.3187,
+          0.2088,
+          0.2139
+        ]
+      }
+    },
+    "best_model": "lightgbm",
+    "wape_improvement_vs_seasonal_naive": 0.271,
+    "covid_structural_break": {
+      "wape_first_28_days": 10.846,
+      "actual_mean_kwh": 38.3191,
+      "predicted_mean_kwh": 453.9265
+    }
+  },
+  "segments": {
+    "drivers_clustered": 257,
+    "k": 3,
+    "silhouette_by_k": {
+      "3": 0.1972,
+      "4": 0.1895,
+      "5": 0.1803,
+      "6": 0.1862
+    },
+    "silhouette": 0.1972,
+    "features": [
+      "sessions_per_active_week",
+      "avg_kwh",
+      "avg_arrival_hour",
+      "arrival_hour_std",
+      "avg_expected_stay_h",
+      "request_ratio",
+      "share_small_topups"
+    ],
+    "segments": [
+      {
+        "segment": 0,
+        "label": "high-energy, routine",
+        "drivers": 96,
+        "share_of_drivers": 0.3735,
+        "share_of_energy": 0.4207,
+        "share_bev": 0.4792,
+        "sessions_per_active_week": 2.342,
+        "avg_kwh": 17.9067,
+        "avg_arrival_hour": 8.6689,
+        "arrival_hour_std": 1.5037,
+        "avg_expected_stay_h": 7.4178,
+        "request_ratio": 1.144,
+        "share_small_topups": 0.0591
+      },
+      {
+        "segment": 1,
+        "label": "late-arriving, irregular",
+        "drivers": 93,
+        "share_of_drivers": 0.3619,
+        "share_of_energy": 0.2795,
+        "share_bev": 0.4946,
+        "sessions_per_active_week": 2.219,
+        "avg_kwh": 10.6946,
+        "avg_arrival_hour": 10.6183,
+        "arrival_hour_std": 2.3963,
+        "avg_expected_stay_h": 5.2,
+        "request_ratio": 1.2881,
+        "share_small_topups": 0.1944
+      },
+      {
+        "segment": 2,
+        "label": "over-requesting, frequent",
+        "drivers": 68,
+        "share_of_drivers": 0.2646,
+        "share_of_energy": 0.2997,
+        "share_bev": 0.3382,
+        "sessions_per_active_week": 3.3323,
+        "avg_kwh": 7.7351,
+        "avg_arrival_hour": 9.1762,
+        "arrival_hour_std": 1.9174,
+        "avg_expected_stay_h": 6.5474,
+        "request_ratio": 1.998,
+        "share_small_topups": 0.3077
+      }
+    ]
+  },
+  "pipeline": {
+    "dbt_models": 11,
+    "dbt_tests": 55,
+    "dbt_seeds": 1,
+    "dbt_status": {
+      "pass": 55,
+      "success": 12
+    },
+    "generated_utc": "2026-11-27 13:38 UTC"
+  }
+}

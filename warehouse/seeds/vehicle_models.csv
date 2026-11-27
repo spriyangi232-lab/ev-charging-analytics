@@ -1,0 +1,27 @@
+vehicle_model,powertrain,approx_battery_kwh,manufacturer
+Nissan LEAF,BEV,30,Nissan
+Chevy Volt,PHEV,16,Chevrolet
+BMW i3,BEV,33,BMW
+Chevy Bolt,BEV,60,Chevrolet
+Tesla Model 3,BEV,60,Tesla
+Prius Prime,PHEV,8.8,Toyota
+Ford Fusion,PHEV,7.6,Ford
+Audi A3 E-Tron,PHEV,8.8,Audi
+Chevy Spark,BEV,19,Chevrolet
+Honda Clarity,PHEV,17,Honda
+BMW 530e,PHEV,9.2,BMW
+Ford C-Max,PHEV,7.6,Ford
+Fiat 500E,BEV,24,Fiat
+Tesla Model S,BEV,75,Tesla
+BMW X5E,PHEV,9,BMW
+Jaguar I-Pace,BEV,85,Jaguar
+Mitsubishi Outlander,PHEV,12,Mitsubishi
+Mitsubishi iMiEV,BEV,16,Mitsubishi
+Tesla Model X,BEV,75,Tesla
+Kia Soul EV,BEV,27,Kia
+Cadillac ELR,PHEV,16.5,Cadillac
+Hyundai Kona EV,BEV,64,Hyundai
+Chrysler Pacifica Hybrid,PHEV,16,Chrysler
+Smart Car,BEV,17.6,Smart
+Scion iQ EV,BEV,12,Toyota
+Ford Focus Electric,BEV,23,Ford

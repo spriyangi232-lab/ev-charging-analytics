@@ -1,0 +1,37 @@
+name: evca
+version: "1.0.0"
+config-version: 2
+profile: evca
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  data_start: "2016-11-01"
+  data_end: "2021-10-31"
+  paid_start: "2019-05-31"
+  covid_start: "2020-03-16"
+  # Site chargers are Level 2; the fastest observed port delivers ~7.5 kW.
+  max_site_power_kw: 7.7
+  # Working window used for utilisation (07:00-19:00 = 12 h per workday).
+  workday_hours: 12
+
+models:
+  evca:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  evca:
+    +schema: reference

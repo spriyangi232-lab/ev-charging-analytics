@@ -1,0 +1,78 @@
+{
+  "started_utc": "2026-11-27T13:37:59+00:00",
+  "stages": {
+    "ingest": {
+      "seconds": 0.5,
+      "output": {
+        "sessions": 40972,
+        "weather": 1826,
+        "holidays": 70
+      }
+    },
+    "load": {
+      "seconds": 0.2,
+      "output": {
+        "sessions": 40972,
+        "weather_daily": 1826,
+        "holidays": 70
+      }
+    },
+    "dbt": {
+      "seconds": 7.3,
+      "output": {
+        "success": 12,
+        "pass": 55
+      }
+    },
+    "quality": {
+      "seconds": 0.0,
+      "output": {
+        "fact_rows": 40338,
+        "removed": 634
+      }
+    },
+    "analytics": {
+      "seconds": 0.1,
+      "output": {
+        "queries": 12
+      }
+    },
+    "models": {
+      "seconds": 6.9,
+      "output": {
+        "session_models": {
+          "energy": 0.506,
+          "stay": 0.506,
+          "idle_risk": 0.792
+        },
+        "causal": {
+          "sessions_per_workday": 0.067,
+          "kwh_per_session": -2.777,
+          "kwh_requested": -1.844,
+          "share_small_topups": 0.083
+        },
+        "forecast": {
+          "best": "lightgbm",
+          "wape": 0.245
+        },
+        "segments": {
+          "k": 3,
+          "silhouette": 0.197
+        }
+      }
+    },
+    "report": {
+      "seconds": 0.1,
+      "output": {
+        "site": {
+          "file": "docs\\index.html",
+          "kb": 61
+        },
+        "readme": {
+          "updated": true
+        }
+      }
+    }
+  },
+  "finished_utc": "2026-11-27T13:38:14+00:00"
+}

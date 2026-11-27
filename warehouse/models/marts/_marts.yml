@@ -1,0 +1,111 @@
+version: 2
+
+models:
+  - name: fct_charging_sessions
+    description: One row per valid charging session. Grain is driver x request time.
+    columns:
+      - name: session_id
+        tests: [unique, not_null]
+      - name: driver_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_id
+      - name: station_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_id
+      - name: session_date
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: era
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['free', 'paid_pre_covid', 'paid_covid']
+      - name: powertrain
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['BEV', 'PHEV', 'Unknown']
+      - name: energy_kwh
+        tests:
+          - not_null
+          - expression_is_true:
+              arguments:
+                expression: "energy_kwh >= 0"
+      - name: charge_hours
+        tests:
+          - expression_is_true:
+              arguments:
+                expression: "charge_hours between 0 and 24"
+      - name: charge_time_source
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['observed', 'imputed_max_power', 'imputed_median_power']
+      - name: avg_power_kw
+        tests:
+          - expression_is_true:
+              arguments:
+                expression: "avg_power_kw <= 7.7"
+                where_clause: "avg_power_kw is not null"
+
+  - name: dim_driver
+    columns:
+      - name: driver_id
+        tests: [unique, not_null]
+      - name: powertrain
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['BEV', 'PHEV', 'Unknown']
+
+  - name: dim_station
+    columns:
+      - name: station_id
+        tests: [unique, not_null]
+      - name: station_group
+        tests: [not_null]
+
+  - name: dim_date
+    description: Complete daily calendar 2016-11-01 to 2021-10-31.
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+      - name: temp_mean_c
+        description: Every day must have weather, otherwise the weather join failed.
+        tests: [not_null]
+
+  - name: agg_hourly_load
+    columns:
+      - name: hour_start
+        tests: [unique, not_null]
+      - name: energy_kwh
+        tests:
+          - expression_is_true:
+              arguments:
+                expression: "energy_kwh >= 0"
+
+  - name: agg_daily_site
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+
+  - name: agg_station_monthly
+    columns:
+      - name: charge_utilisation
+        tests:
+          - expression_is_true:
+              arguments:
+                expression: "charge_utilisation between 0 and 1"

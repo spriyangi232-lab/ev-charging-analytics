@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: stg_charging_sessions
+    description: Typed, renamed copy of raw.sessions. Same row count as the source.
+    columns:
+      - name: session_id
+        description: Hash of the source columns; stable across reloads.
+        tests: [unique, not_null]
+      - name: driver_id
+        tests: [not_null]
+      - name: station_id
+        tests: [not_null]
+      - name: requested_at
+        tests: [not_null]
+      - name: is_paid
+        tests: [not_null]
+  - name: stg_weather_daily
+    columns:
+      - name: weather_date
+        tests: [unique, not_null]
+      - name: temp_mean_c
+        tests: [not_null]
+  - name: stg_holidays
+    columns:
+      - name: holiday_date
+        tests: [unique, not_null]

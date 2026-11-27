@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workplace EV Charging: Data Engineering, Analytics and Data Science</title>
+<meta name="description" content="End-to-end project on 40,000 real workplace EV charging sessions: DuckDB + dbt pipeline, KPI analytics, prediction models, a causal pricing study and demand forecasting.">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+:root {
+  color-scheme: light;
+  --surface: #fcfcfb; --surface-2: #f3f2ee; --border: #e1e0d9;
+  --text: #0b0b0b; --text-2: #52514e; --muted: #898781; --grid: #e1e0d9;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --base: #b9b7af;
+  --good: #006300; --accent: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #1a1a19; --surface-2: #232322; --border: #2c2c2a;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #898781; --grid: #2c2c2a;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --base: #5c5b57;
+    --good: #0ca30c; --accent: #3987e5;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 0 20px 80px; }
+header.hero { padding: 56px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.eyebrow { color: var(--text-2); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -.01em; }
+h2 { font-size: 26px; margin: 56px 0 6px; letter-spacing: -.01em; }
+h3 { font-size: 18px; margin: 32px 0 6px; }
+p { margin: 8px 0; max-width: 70ch; }
+.lede { font-size: 18px; color: var(--text-2); max-width: 64ch; }
+.links a { color: var(--accent); margin-right: 18px; font-weight: 600; text-decoration: none; }
+.links a:hover { text-decoration: underline; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+.tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .v { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .l { color: var(--text-2); font-size: 13px; margin-top: 4px; }
+.section-tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; margin-top: 56px; }
+.section-tag + h2 { margin-top: 10px; }
+.chart { width: 100%; height: 340px; margin-top: 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+.card { border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; background: var(--surface); }
+.finding { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 14px 0; }
+.finding b { font-weight: 650; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 10px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-2); font-weight: 600; }
+td.n, th.n { text-align: right; }
+tr.best td { font-weight: 650; }
+details { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
+summary { cursor: pointer; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9em; background: var(--surface-2);
+  padding: 1px 5px; border-radius: 4px; }
+.arch { width: 100%; height: auto; margin: 16px 0; }
+.arch .box { fill: var(--surface-2); stroke: var(--border); }
+.arch .t { fill: var(--text); font: 600 13px system-ui, sans-serif; }
+.arch .st { fill: var(--text-2); font: 12px system-ui, sans-serif; }
+.arch .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+.arch .lane { fill: none; stroke: var(--border); stroke-dasharray: 4 4; }
+.arch .lt { fill: var(--muted); font: 700 11px system-ui, sans-serif; letter-spacing: .08em; }
+ul.rec li { margin: 8px 0; }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--text-2); font-size: 14px; }
+.muted { color: var(--text-2); }
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <p class="eyebrow">Data engineering · Analytics · Data science</p>
+  <h1>Workplace EV charging: when the chargers are busy, who blocks them, and what pricing did</h1>
+  <p class="lede">An end-to-end project on <span data-m="analytics.overview.sessions" data-f="int"></span> real charging sessions
+    from <span data-m="analytics.overview.drivers" data-f="int"></span> employees at a US national laboratory
+    (<span data-m="analytics.overview.first_day"></span> to <span data-m="analytics.overview.last_day"></span>).
+    Raw API data goes through a tested DuckDB + dbt warehouse into KPIs, prediction models, a causal study of the switch from free
+    to paid charging, and a demand forecast.</p>
+  <p class="links"><a href="https://github.com/spriyangi232-lab/ev-charging-analytics">Source code</a>
+    <a href="#de">Pipeline</a><a href="#analytics">Analytics</a><a href="#ds">Data science</a><a href="#recs">Recommendations</a></p>
+  <div class="tiles">
+    <div class="tile"><div class="v" data-m="analytics.overview.energy_mwh" data-f="num1" data-suffix=" MWh"></div><div class="l">energy delivered</div></div>
+    <div class="tile"><div class="v" data-m="analytics.idle_time_paid_era.idle_share_of_plug_time" data-f="pct0"></div><div class="l">of plugged-in time the car is already full (idle)</div></div>
+    <div class="tile"><div class="v" data-m="analytics.headline.share_of_daily_energy_07_to_11" data-f="pct0"></div><div class="l">of daily energy drawn 07:00-11:00</div></div>
+    <div class="tile"><div class="v" data-m="causal_pricing.effects.kwh_per_session.relative_effect" data-f="pct0s"></div><div class="l">kWh per session after charging became paid (causal estimate)</div></div>
+    <div class="tile"><div class="v" data-m="session_models.stay.mae_reduction_vs_driver_estimate" data-f="pct0"></div><div class="l">smaller error than drivers' own departure estimates</div></div>
+    <div class="tile"><div class="v" data-m="analytics.headline.covid_drop_sessions_per_workday" data-f="pct0s"></div><div class="l">sessions per workday after COVID</div></div>
+  </div>
+</header>
+
+<span class="section-tag" id="de">1 · Data engineering</span>
+<h2>From three raw sources to a tested warehouse</h2>
+<p>Sessions come from the ORNL Open Energy Hub API (a mirror of NREL's Workplace Charging Data), weather from the Open-Meteo
+  archive API, and federal holidays from a Python library. Each download is logged with its row count and SHA-256 hash. dbt builds
+  medallion layers in DuckDB and runs <span data-m="pipeline.dbt_tests" data-f="int"></span> data tests on every build, and the
+  pipeline stops if any test fails.</p>
+<svg class="arch" viewBox="0 0 1000 300" role="img" aria-label="Pipeline architecture: three sources are ingested into a raw layer, transformed by dbt through staging, intermediate and marts, then used by analytics, models, the website and the dashboard">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#898781"/></marker></defs>
+  <rect class="lane" x="10" y="10" width="190" height="280" rx="8"/><text class="lt" x="22" y="32">SOURCES</text>
+  <rect class="lane" x="220" y="10" width="520" height="280" rx="8"/><text class="lt" x="232" y="32">DUCKDB WAREHOUSE · dbt</text>
+  <rect class="lane" x="760" y="10" width="230" height="280" rx="8"/><text class="lt" x="772" y="32">CONSUMERS</text>
+  <rect class="box" x="24" y="50" width="162" height="62" rx="6"/><text class="t" x="36" y="75">Charging sessions</text><text class="st" x="36" y="95">ORNL API · parquet</text>
+  <rect class="box" x="24" y="126" width="162" height="62" rx="6"/><text class="t" x="36" y="151">Daily weather</text><text class="st" x="36" y="171">Open-Meteo API · JSON</text>
+  <rect class="box" x="24" y="202" width="162" height="62" rx="6"/><text class="t" x="36" y="227">Federal holidays</text><text class="st" x="36" y="247">holidays lib · CSV</text>
+  <rect class="box" x="236" y="110" width="110" height="80" rx="6"/><text class="t" x="248" y="138">raw</text><text class="st" x="248" y="158">as delivered</text><text class="st" x="248" y="175">+ lineage cols</text>
+  <rect class="box" x="364" y="110" width="110" height="80" rx="6"/><text class="t" x="376" y="138">staging</text><text class="st" x="376" y="158">typed, renamed</text><text class="st" x="376" y="175">NULLs fixed</text>
+  <rect class="box" x="492" y="110" width="110" height="80" rx="6"/><text class="t" x="504" y="138">intermediate</text><text class="st" x="504" y="158">dedupe, flags</text><text class="st" x="504" y="175">time repair</text>
+  <rect class="box" x="620" y="60" width="108" height="180" rx="6"/><text class="t" x="632" y="86">marts</text>
+  <text class="st" x="632" y="108">fct_sessions</text><text class="st" x="632" y="126">dim_driver</text><text class="st" x="632" y="144">dim_station</text>
+  <text class="st" x="632" y="162">dim_date</text><text class="st" x="632" y="180">agg_hourly_load</text><text class="st" x="632" y="198">agg_daily_site</text><text class="st" x="632" y="216">agg_station_mo.</text>
+  <rect class="box" x="776" y="50" width="198" height="46" rx="6"/><text class="t" x="788" y="78">KPI SQL → metrics.json</text>
+  <rect class="box" x="776" y="106" width="198" height="46" rx="6"/><text class="t" x="788" y="134">ML · causal · forecast</text>
+  <rect class="box" x="776" y="162" width="198" height="46" rx="6"/><text class="t" x="788" y="190">This website</text>
+  <rect class="box" x="776" y="218" width="198" height="46" rx="6"/><text class="t" x="788" y="246">Streamlit dashboard</text>
+  <path class="ln" d="M186,81 C210,81 212,140 236,140"/><path class="ln" d="M186,157 L236,152"/><path class="ln" d="M186,233 C210,233 212,165 236,165"/>
+  <path class="ln" d="M346,150 L364,150"/><path class="ln" d="M474,150 L492,150"/><path class="ln" d="M602,150 L620,150"/>
+  <path class="ln" d="M728,100 L776,73"/><path class="ln" d="M728,130 L776,129"/><path class="ln" d="M728,170 L776,185"/><path class="ln" d="M728,200 L776,241"/>
+</svg>
+<div class="grid2">
+  <div>
+    <h3>Row funnel</h3>
+    <table id="funnel"></table>
+    <p class="muted">Only duplicates and sessions without a meter reading are removed. Everything else is repaired or flagged, not dropped.</p>
+  </div>
+  <div>
+    <h3>The hardest data problem: unreliable charge times</h3>
+    <p>In the free era, <span data-m="data_quality.flags.dq_rounded_charge_time" data-f="int"></span> charge start times are rounded to
+      15 minutes. As a result, <span data-m="data_quality.flags.dq_power_above_site_max" data-f="int"></span> sessions look as if they drew more than
+      the 7.7 kW the chargers can deliver, and <span data-m="data_quality.flags.dq_negative_charge_duration" data-f="int"></span> appear to end
+      before they start. The meter reading is still correct. Dropping these rows would delete about a quarter of the energy, so the
+      charge window is rebuilt as <code>energy ÷ port power</code>. Each row is labelled with where its timing came from, and a dbt test checks
+      that spreading energy across the hours neither creates nor loses any.</p>
+    <p class="muted">Charge timing observed directly for <span data-m="data_quality.pct_sessions_observed_timing" data-f="pct0"></span> of sessions.</p>
+  </div>
+</div>
+
+<span class="section-tag" id="analytics">2 · Analytics</span>
+<h2>When and how the chargers are used</h2>
+<h3>Monthly sessions across three eras</h3>
+<p>Demand grew steadily while charging was free, continued to grow after charging became paid on 31 May 2019, and fell by
+  <span data-m="analytics.headline.covid_drop_sessions_per_workday" data-f="pct0abs"></span> per workday once COVID sent people home.</p>
+<div id="c-monthly" class="chart" role="img" aria-label="Monthly charging sessions coloured by era"></div>
+<details><summary>Show data</summary><table id="t-monthly"></table></details>
+
+<div class="grid2">
+  <div>
+    <h3>A sharp morning peak</h3>
+    <p>On pre-COVID workdays the site draws <span data-m="analytics.headline.peak_hour_avg_kw" data-f="num0" data-suffix=" kW"></span> on
+      average at <span data-m="analytics.headline.peak_hour" data-f="hour"></span>, which is
+      <span data-m="analytics.headline.peak_to_average_load_ratio" data-f="num1" data-suffix="×"></span> the daily average.
+      Everyone arrives at once and starts charging immediately.</p>
+    <div id="c-hourly" class="chart" role="img" aria-label="Average site load by hour of day, by era"></div>
+    <details><summary>Show data</summary><table id="t-hourly"></table></details>
+  </div>
+  <div>
+    <h3>Ports are blocked after the battery is full</h3>
+    <p>When charging became paid, the system began recording plug-out times. The average car stays plugged in for
+      <span data-m="analytics.idle_time_paid_era.avg_plug_hours" data-f="num1" data-suffix=" h"></span> but charges for only
+      <span data-m="analytics.idle_time_paid_era.avg_charge_hours" data-f="num1" data-suffix=" h"></span>.
+      <span data-m="analytics.idle_time_paid_era.share_idle_over_2h" data-f="pct0"></span> of sessions leave the port idle for more than 2 hours,
+      which adds up to <span data-m="analytics.idle_time_paid_era.total_idle_port_hours" data-f="int"></span> port-hours other drivers could have used.</p>
+    <div id="c-idle" class="chart" style="height:170px" role="img" aria-label="Average plugged-in time split into charging and idle"></div>
+    <p>Drivers' own estimates are rough. Only <span data-m="analytics.departure_accuracy.share_within_30_min" data-f="pct0"></span> leave within
+      30 minutes of the time they gave, and the typical miss is <span data-m="analytics.departure_accuracy.median_abs_error_hours" data-f="num1" data-suffix=" h"></span>.
+      They also request a median <span data-m="analytics.session_behaviour_by_era.0.median_request_to_delivered_ratio" data-f="num1" data-suffix="×"></span>
+      more energy than their car takes.</p>
+  </div>
+</div>
+
+<div class="grid2">
+  <div>
+    <h3>Utilisation by charger group</h3>
+    <p>Share of the 07:00-19:00 workday each port spends actively charging (pre-COVID monthly average). Low numbers alongside a
+      morning queue mean the problem is timing, not the number of chargers.</p>
+    <div id="c-stations" class="chart" style="height:300px" role="img" aria-label="Average monthly utilisation by charger group"></div>
+  </div>
+  <div>
+    <h3>Who uses the energy</h3>
+    <table id="t-power"></table>
+    <p>The top 10% of drivers take <span data-m="analytics.driver_concentration.top10pct_energy_share" data-f="pct0"></span> of all energy, and the top 20% take
+      <span data-m="analytics.driver_concentration.top20pct_energy_share" data-f="pct0"></span>. Battery EVs take more per session than plug-in hybrids.</p>
+  </div>
+</div>
+
+<span class="section-tag" id="ds">3 · Data science</span>
+<h2>Prediction, causation and forecasting</h2>
+
+<h3>3a. Predicting each request: energy, stay time and idle risk</h3>
+<p>A smart-charging scheduler needs to know how much energy each car will take and when it will leave. Drivers already enter
+  both in the app, so their entries are the baseline to beat. The LightGBM models only use information available when the
+  request is made, including each driver's history from <i>earlier</i> sessions. They are tested on later months than they
+  were trained on.</p>
+<div id="c-energy" class="chart" style="height:210px" role="img" aria-label="Energy model error compared with baselines"></div>
+<div id="c-stay" class="chart" style="height:210px" role="img" aria-label="Stay model error compared with baselines"></div>
+<div class="finding"><b>Energy:</b> MAE <span data-m="session_models.energy.test.lightgbm.mae" data-f="num1" data-suffix=" kWh"></span>
+  against <span data-m="session_models.energy.test.baseline_driver_request.mae" data-f="num1" data-suffix=" kWh"></span> for the driver's own request
+  (<span data-m="session_models.energy.mae_reduction_vs_driver_request" data-f="pct0"></span> lower) and
+  <span data-m="session_models.energy.mae_reduction_vs_best_baseline" data-f="pct0"></span> lower than the driver's historical average.
+  <b>Stay time:</b> MAE <span data-m="session_models.stay.lightgbm.mae" data-f="num1" data-suffix=" h"></span> against
+  <span data-m="session_models.stay.baseline_driver_expected_departure.mae" data-f="num1" data-suffix=" h"></span> for the driver's estimate.
+  <b>Idle risk</b> (idle for more than 2 h): ROC-AUC <span data-m="session_models.idle_risk.roc_auc" data-f="num2"></span>, against
+  <span data-m="session_models.idle_risk.baseline_rule_expected_stay_gt_6h.roc_auc" data-f="num2"></span> for a rule based on expected stay. Among the 20% of sessions the model flags,
+  <span data-m="session_models.idle_risk.precision_top20pct" data-f="pct0"></span> really do go idle, so a "move your car" reminder sent to them would rarely be wasted.</div>
+<p class="muted">An honest limitation: on COVID-era data the energy model's MAE rises to
+  <span data-m="session_models.energy.covid_shift_test.lightgbm.mae" data-f="num1" data-suffix=" kWh"></span>, which is worse than the plain driver-history
+  baseline (<span data-m="session_models.energy.covid_shift_test.baseline_driver_history_mean.mae" data-f="num1" data-suffix=" kWh"></span>).
+  When behaviour shifts, a model trained on the old regime must be retrained, and the simple baseline is the safer fallback.</p>
+
+<h3>3b. Did charging for electricity change behaviour? A difference-in-differences study</h3>
+<p>Charging became paid on 31 May 2019. A simple before/after comparison mixes the price effect with seasonal change and a growing
+  driver base. This study compares the change from Feb-May to Jun-Sep in 2019 with the same calendar change in 2018, using the
+  same drivers within each year, driver fixed effects, and standard errors clustered by driver.</p>
+<div class="grid2">
+  <div><div id="c-did" class="chart" style="height:300px" role="img" aria-label="kWh per session before and after, 2019 versus 2018"></div></div>
+  <div>
+    <table id="t-did"></table>
+    <p class="muted">Placebo check (2018 vs 2017, when nothing changed): <span data-m="causal_pricing.placebo_2018_vs_2017.kwh_per_session.effect" data-f="num2s" data-suffix=" kWh"></span>,
+      p = <span data-m="causal_pricing.placebo_2018_vs_2017.kwh_per_session.p_value" data-f="p"></span>.
+      A site-level version that does not rely on driver IDs gives <span data-m="causal_pricing.site_level_did.avg_energy_kwh.effect" data-f="num1s" data-suffix=" kWh"></span>.</p>
+  </div>
+</div>
+<div class="finding"><b>Result:</b> after the switch to paid charging, a typical session delivered
+  <span data-m="causal_pricing.effects.kwh_per_session.effect" data-f="num1abs" data-suffix=" kWh"></span> less
+  (<span data-m="causal_pricing.effects.kwh_per_session.relative_effect" data-f="pct0abs"></span>, 95% CI
+  <span data-m="causal_pricing.effects.kwh_per_session.ci95.0" data-f="num1"></span> to <span data-m="causal_pricing.effects.kwh_per_session.ci95.1" data-f="num1"></span>).
+  There is no clear change in how often people charge. Drivers kept coming but took less: they topped up at work instead of filling up.</div>
+<p class="muted">Caveat found in the data: the paid system re-issued accounts. <span data-m="causal_pricing.driver_id_churn.ids_last_seen_may_2019" data-f="int"></span> driver IDs end in May 2019 and
+  <span data-m="causal_pricing.driver_id_churn.ids_first_seen_jun_2019" data-f="int"></span> new ones start in June. The usual rate is about <span data-m="causal_pricing.driver_id_churn.median_ids_first_seen_per_month_2018" data-f="int"></span> a month.
+  The within-driver estimate therefore uses the <span data-m="causal_pricing.drivers_treated_year" data-f="int"></span> drivers whose IDs carried over. Because price and platform changed on the
+  same day, the effect belongs to the paid platform as a whole.</p>
+
+<h3>3c. Forecasting daily site energy</h3>
+<p>A rolling-origin backtest uses 6 folds of 28 days each, and every fold trains only on the past. Features are known at least 7 days ahead:
+  calendar, holidays, lagged demand and weather. LightGBM reaches a workday WAPE of <span data-m="forecast.scores.lightgbm.wape_workdays" data-f="pct1"></span>, against
+  <span data-m="forecast.scores.seasonal_naive.wape_workdays" data-f="pct1"></span> for "same day last week".</p>
+<div id="c-forecast" class="chart" role="img" aria-label="Forecast backtest: actual daily energy against forecasts"></div>
+<table id="t-forecast"></table>
+<p class="muted">The COVID break is reported separately, not averaged in: in the first COVID month a model trained on pre-COVID data predicted
+  <span data-m="forecast.covid_structural_break.predicted_mean_kwh" data-f="int" data-suffix=" kWh"></span> per workday against an actual
+  <span data-m="forecast.covid_structural_break.actual_mean_kwh" data-f="int" data-suffix=" kWh"></span>.</p>
+
+<h3>3d. Driver personas</h3>
+<p>k-means on seven behaviour features for <span data-m="segments.drivers_clustered" data-f="int"></span> pre-COVID drivers with at least 20 sessions,
+  with k chosen by silhouette score (<span data-m="segments.silhouette" data-f="num2"></span>). That score is modest: driver behaviour varies along a spectrum, so these
+  personas are useful summaries rather than sharply separate groups.</p>
+<table id="t-segments"></table>
+
+<span class="section-tag" id="recs">4 · Recommendations</span>
+<h2>What the facility should do</h2>
+<ul class="rec">
+  <li><b>Spread the morning peak with managed charging.</b> <span data-m="analytics.headline.share_of_daily_energy_07_to_11" data-f="pct0"></span> of energy is drawn between 07:00 and 11:00, while
+    cars stay plugged in for about <span data-m="analytics.idle_time_paid_era.avg_plug_hours" data-f="num0" data-suffix=" h"></span>. The stay model gives a scheduler a departure estimate with
+    <span data-m="session_models.stay.mae_reduction_vs_driver_estimate" data-f="pct0"></span> less error than drivers' own entries.</li>
+  <li><b>Free up blocked ports.</b> Send a reminder (or charge an idle fee) to the sessions the idle-risk model flags: <span data-m="session_models.idle_risk.precision_top20pct" data-f="pct0"></span> of them go idle.</li>
+  <li><b>Use history-based defaults in the app.</b> Drivers over-request energy. Pre-filling the request with the model's estimate gives the scheduler better inputs.</li>
+  <li><b>Expect pricing to cut energy per session, not visits.</b> Model future tariff changes as fewer kWh per session (about <span data-m="causal_pricing.effects.kwh_per_session.relative_effect" data-f="pct0abs"></span>), not as fewer sessions.</li>
+  <li><b>Fix identity and timestamps at the source.</b> Keep driver IDs stable across platform changes and log charge times to the second. Both problems limited this analysis.</li>
+</ul>
+
+<footer>
+  <p><b>Data.</b> NREL Workplace Charging Data (data.nrel.gov submission 182) via the ORNL Open Energy Hub; Open-Meteo historical weather (ERA5) for Golden, Colorado,
+    assumed to be the site location; US federal holidays from the <code>holidays</code> package. Driver IDs are anonymous.</p>
+  <p><b>Stack.</b> Python · DuckDB · dbt · LightGBM · SHAP · statsmodels · scikit-learn · Plotly · Streamlit · GitHub Actions. Every number on this page comes from
+    <code>results/metrics.json</code>, which the pipeline generates.</p>
+  <p>Generated <span data-m="pipeline.generated_utc"></span>.</p>
+</footer>
+</main>
+
+<script>
+const DATA = {"m":{"data_quality":{"raw_rows":40972,"staged_rows":40972,"fact_rows":40338,"rows_removed":634,"pct_rows_kept":0.9845,"flags":{"dq_duplicate_request":147,"dq_missing_energy":487,"dq_missing_charge_times":4371,"dq_negative_charge_duration":833,"dq_charge_over_24h":0,"dq_power_above_site_max":4575,"dq_rounded_charge_time":14495,"dq_nonpositive_request":8,"dq_negative_plug_duration":0,"dq_zero_energy":305},"charge_time_source":{"imputed_max_power":5874,"imputed_median_power":3861,"observed":30603},"pct_sessions_observed_timing":0.7587,"energy_kwh_by_charge_time_source":{"imputed_max_power":54975.0,"observed":347435.0,"imputed_median_power":41442.0},"fact_null_share":{"vehicle_model":0.1861,"kwh_requested":0.0002,"plugged_in_at":0.6418,"unplugged_at":0.6418,"max_power_kw":0.0954,"avg_power_kw":0.2413}},"analytics":{"overview":{"sessions":40338,"drivers":397,"stations":141,"energy_mwh":443.9,"avg_kwh_per_session":11.0,"median_charge_hours":2.48,"first_day":"2016-11-03","last_day":"2021-10-11","share_zero_energy":0.0068},"era_summary":[{"era":"free","workdays":646,"avg_sessions_per_workday":39.7,"avg_kwh_per_workday":430.4,"avg_drivers_per_workday":37.8,"max_hourly_kw":201.2,"max_concurrent_sessions":41,"revenue_usd":0.0},{"era":"paid_pre_covid","workdays":197,"avg_sessions_per_workday":49.9,"avg_kwh_per_workday":569.2,"avg_drivers_per_workday":45.9,"max_hourly_kw":176.2,"max_concurrent_sessions":63,"revenue_usd":12717.0},{"era":"paid_covid","workdays":410,"avg_sessions_per_workday":9.3,"avg_kwh_per_workday":100.6,"avg_drivers_per_workday":8.5,"max_hourly_kw":60.1,"max_concurrent_sessions":15,"revenue_usd":4944.0}],"session_behaviour_by_era":[{"era":"free","sessions":26246,"avg_kwh":10.86,"avg_kwh_requested":14.57,"median_request_to_delivered_ratio":1.41,"share_over_requested":0.783,"avg_charge_hours":2.44,"avg_expected_stay_hours":6.2},{"era":"paid_pre_covid","sessions":10106,"avg_kwh":11.43,"avg_kwh_requested":17.16,"median_request_to_delivered_ratio":1.34,"share_over_requested":0.806,"avg_charge_hours":3.55,"avg_expected_stay_hours":6.53},{"era":"paid_covid","sessions":3986,"avg_kwh":10.88,"avg_kwh_requested":22.75,"median_request_to_delivered_ratio":1.99,"share_over_requested":0.907,"avg_charge_hours":3.41,"avg_expected_stay_hours":7.8}],"idle_time_paid_era":{"sessions_with_plug_times":14448,"avg_plug_hours":6.08,"avg_charge_hours":3.5,"avg_idle_hours":2.63,"idle_share_of_plug_time":0.433,"share_idle_over_2h":0.471,"total_idle_port_hours":37986.0},"departure_accuracy":{"sessions":14448,"median_abs_error_hours":1.65,"share_within_30_min":0.208,"share_left_early":0.446,"share_left_late":0.345},"hourly_profile":[{"hour_of_day":0,"avg_kw":0.02,"avg_sessions_charging":0.01},{"hour_of_day":1,"avg_kw":0.02,"avg_sessions_charging":0.01},{"hour_of_day":2,"avg_kw":0.01,"avg_sessions_charging":0.01},{"hour_of_day":3,"avg_kw":0.01,"avg_sessions_charging":0.01},{"hour_of_day":4,"avg_kw":0.01,"avg_sessions_charging":0.01},{"hour_of_day":5,"avg_kw":0.27,"avg_sessions_charging":0.23},{"hour_of_day":6,"avg_kw":5.4,"avg_sessions_charging":3.05},{"hour_of_day":7,"avg_kw":30.6,"avg_sessions_charging":12.92},{"hour_of_day":8,"avg_kw":79.74,"avg_sessions_charging":25.86},{"hour_of_day":9,"avg_kw":91.8,"avg_sessions_charging":26.87},{"hour_of_day":10,"avg_kw":68.29,"avg_sessions_charging":21.48},{"hour_of_day":11,"avg_kw":45.97,"avg_sessions_charging":15.47},{"hour_of_day":12,"avg_kw":36.73,"avg_sessions_charging":12.62},{"hour_of_day":13,"avg_kw":36.38,"avg_sessions_charging":11.42},{"hour_of_day":14,"avg_kw":30.36,"avg_sessions_charging":9.57},{"hour_of_day":15,"avg_kw":20.41,"avg_sessions_charging":6.89},{"hour_of_day":16,"avg_kw":10.95,"avg_sessions_charging":4.31},{"hour_of_day":17,"avg_kw":3.78,"avg_sessions_charging":1.81},{"hour_of_day":18,"avg_kw":1.14,"avg_sessions_charging":0.56},{"hour_of_day":19,"avg_kw":0.43,"avg_sessions_charging":0.19},{"hour_of_day":20,"avg_kw":0.21,"avg_sessions_charging":0.08},{"hour_of_day":21,"avg_kw":0.14,"avg_sessions_charging":0.06},{"hour_of_day":22,"avg_kw":0.09,"avg_sessions_charging":0.03},{"hour_of_day":23,"avg_kw":0.05,"avg_sessions_charging":0.01}],"powertrain_mix":[{"powertrain":"BEV","sessions":19094,"drivers":149,"avg_kwh":12.99,"avg_charge_hours":2.81},{"powertrain":"PHEV","sessions":13736,"drivers":81,"avg_kwh":7.65,"avg_charge_hours":2.32},{"powertrain":"Unknown","sessions":7508,"drivers":193,"avg_kwh":12.08,"avg_charge_hours":3.71}],"driver_concentration":{"top10pct_energy_share":0.434,"top20pct_energy_share":0.648,"drivers":397},"station_utilisation":[{"station_group":"LV22","ports":20,"avg_monthly_utilisation":0.272,"max_monthly_utilisation":0.557,"sessions":3207.0},{"station_group":"LV21","ports":18,"avg_monthly_utilisation":0.229,"max_monthly_utilisation":0.746,"sessions":2540.0},{"station_group":"PED","ports":36,"avg_monthly_utilisation":0.223,"max_monthly_utilisation":0.614,"sessions":28008.0},{"station_group":"LV11","ports":16,"avg_monthly_utilisation":0.152,"max_monthly_utilisation":0.308,"sessions":978.0},{"station_group":"LV23","ports":18,"avg_monthly_utilisation":0.117,"max_monthly_utilisation":0.361,"sessions":546.0},{"station_group":"LV32","ports":17,"avg_monthly_utilisation":0.084,"max_monthly_utilisation":0.399,"sessions":539.0},{"station_group":"LV31","ports":15,"avg_monthly_utilisation":0.025,"max_monthly_utilisation":0.071,"sessions":54.0}],"weather_effect":[{"temp_band":"below 0C","workdays":189,"avg_sessions":40.2,"avg_kwh_per_session":11.4,"share_snow_days":0.148},{"temp_band":"0-10C","workdays":288,"avg_sessions":42.1,"avg_kwh_per_session":10.69,"share_snow_days":0.08},{"temp_band":"10-20C","workdays":214,"avg_sessions":43.2,"avg_kwh_per_session":10.12,"share_snow_days":0.0},{"temp_band":"20C+","workdays":152,"avg_sessions":42.6,"avg_kwh_per_session":10.28,"share_snow_days":0.0}],"weekday_pattern":[{"dow_name":"Mon","iso_dow":1,"avg_sessions":44.5},{"dow_name":"Tue","iso_dow":2,"avg_sessions":42.5},{"dow_name":"Wed","iso_dow":3,"avg_sessions":40.8},{"dow_name":"Thu","iso_dow":4,"avg_sessions":43.9},{"dow_name":"Fri","iso_dow":5,"avg_sessions":38.9},{"dow_name":"Sat","iso_dow":6,"avg_sessions":1.3},{"dow_name":"Sun","iso_dow":7,"avg_sessions":1.3}],"monthly_trend":[{"year_month":"2016-11","sessions":179.0,"energy_kwh":1502.8,"avg_workday_drivers":7.9,"era":"free"},{"year_month":"2016-12","sessions":204.0,"energy_kwh":1670.7,"avg_workday_drivers":8.7,"era":"free"},{"year_month":"2017-01","sessions":317.0,"energy_kwh":2781.8,"avg_workday_drivers":13.9,"era":"free"},{"year_month":"2017-02","sessions":620.0,"energy_kwh":5420.8,"avg_workday_drivers":30.6,"era":"free"},{"year_month":"2017-03","sessions":807.0,"energy_kwh":7116.8,"avg_workday_drivers":33.1,"era":"free"},{"year_month":"2017-04","sessions":739.0,"energy_kwh":6842.7,"avg_workday_drivers":35.8,"era":"free"},{"year_month":"2017-05","sessions":775.0,"energy_kwh":6796.7,"avg_workday_drivers":33.3,"era":"free"},{"year_month":"2017-06","sessions":753.0,"energy_kwh":6734.8,"avg_workday_drivers":32.8,"era":"free"},{"year_month":"2017-07","sessions":738.0,"energy_kwh":6787.5,"avg_workday_drivers":35.5,"era":"free"},{"year_month":"2017-08","sessions":812.0,"energy_kwh":7723.9,"avg_workday_drivers":33.8,"era":"free"},{"year_month":"2017-09","sessions":728.0,"energy_kwh":6987.0,"avg_workday_drivers":34.6,"era":"free"},{"year_month":"2017-10","sessions":935.0,"energy_kwh":9153.5,"avg_workday_drivers":41.5,"era":"free"},{"year_month":"2017-11","sessions":835.0,"energy_kwh":7683.6,"avg_workday_drivers":37.5,"era":"free"},{"year_month":"2017-12","sessions":780.0,"energy_kwh":7614.8,"avg_workday_drivers":36.6,"era":"free"},{"year_month":"2018-01","sessions":970.0,"energy_kwh":9381.0,"avg_workday_drivers":42.3,"era":"free"},{"year_month":"2018-02","sessions":790.0,"energy_kwh":7596.9,"avg_workday_drivers":39.4,"era":"free"},{"year_month":"2018-03","sessions":920.0,"energy_kwh":8247.4,"avg_workday_drivers":39.4,"era":"free"},{"year_month":"2018-04","sessions":936.0,"energy_kwh":8514.0,"avg_workday_drivers":42.4,"era":"free"},{"year_month":"2018-05","sessions":978.0,"energy_kwh":8964.6,"avg_workday_drivers":41.9,"era":"free"},{"year_month":"2018-06","sessions":880.0,"energy_kwh":8986.9,"avg_workday_drivers":39.2,"era":"free"},{"year_month":"2018-07","sessions":895.0,"energy_kwh":9248.8,"avg_workday_drivers":39.7,"era":"free"},{"year_month":"2018-08","sessions":1048.0,"energy_kwh":11157.9,"avg_workday_drivers":42.5,"era":"free"},{"year_month":"2018-09","sessions":979.0,"energy_kwh":10677.9,"avg_workday_drivers":47.1,"era":"free"},{"year_month":"2018-10","sessions":1170.0,"energy_kwh":14853.5,"avg_workday_drivers":48.5,"era":"free"},{"year_month":"2018-11","sessions":975.0,"energy_kwh":12866.4,"avg_workday_drivers":43.6,"era":"free"},{"year_month":"2018-12","sessions":894.0,"energy_kwh":11705.3,"avg_workday_drivers":41.5,"era":"free"},{"year_month":"2019-01","sessions":1109.0,"energy_kwh":14990.3,"avg_workday_drivers":47.3,"era":"free"},{"year_month":"2019-02","sessions":1033.0,"energy_kwh":14571.2,"avg_workday_drivers":51.1,"era":"free"},{"year_month":"2019-03","sessions":1084.0,"energy_kwh":15141.1,"avg_workday_drivers":48.3,"era":"free"},{"year_month":"2019-04","sessions":1356.0,"energy_kwh":19228.8,"avg_workday_drivers":56.7,"era":"free"},{"year_month":"2019-05","sessions":1016.0,"energy_kwh":14091.2,"avg_workday_drivers":42.6,"era":"free"},{"year_month":"2019-06","sessions":968.0,"energy_kwh":10163.3,"avg_workday_drivers":42.9,"era":"paid_pre_covid"},{"year_month":"2019-07","sessions":890.0,"energy_kwh":10068.4,"avg_workday_drivers":37.0,"era":"paid_pre_covid"},{"year_month":"2019-08","sessions":1139.0,"energy_kwh":12648.2,"avg_workday_drivers":47.1,"era":"paid_pre_covid"},{"year_month":"2019-09","sessions":1169.0,"energy_kwh":12866.5,"avg_workday_drivers":53.1,"era":"paid_pre_covid"},{"year_month":"2019-10","sessions":1204.0,"energy_kwh":13705.4,"avg_workday_drivers":47.7,"era":"paid_pre_covid"},{"year_month":"2019-11","sessions":946.0,"energy_kwh":10986.5,"avg_workday_drivers":42.3,"era":"paid_pre_covid"},{"year_month":"2019-12","sessions":1111.0,"energy_kwh":13076.3,"avg_workday_drivers":47.9,"era":"paid_pre_covid"},{"year_month":"2020-01","sessions":1240.0,"energy_kwh":15111.5,"avg_workday_drivers":53.9,"era":"paid_pre_covid"},{"year_month":"2020-02","sessions":950.0,"energy_kwh":11921.8,"avg_workday_drivers":44.5,"era":"paid_pre_covid"},{"year_month":"2020-03","sessions":568.0,"energy_kwh":5621.6,"avg_workday_drivers":23.1,"era":"paid_pre_covid"},{"year_month":"2020-04","sessions":23.0,"energy_kwh":215.3,"avg_workday_drivers":1.0,"era":"paid_covid"},{"year_month":"2020-05","sessions":95.0,"energy_kwh":917.3,"avg_workday_drivers":4.5,"era":"paid_covid"},{"year_month":"2020-06","sessions":204.0,"energy_kwh":2295.8,"avg_workday_drivers":8.4,"era":"paid_covid"},{"year_month":"2020-07","sessions":201.0,"energy_kwh":2218.5,"avg_workday_drivers":8.3,"era":"paid_covid"},{"year_month":"2020-08","sessions":214.0,"energy_kwh":2376.0,"avg_workday_drivers":9.2,"era":"paid_covid"},{"year_month":"2020-09","sessions":271.0,"energy_kwh":2763.8,"avg_workday_drivers":11.1,"era":"paid_covid"},{"year_month":"2020-10","sessions":246.0,"energy_kwh":2576.9,"avg_workday_drivers":9.5,"era":"paid_covid"},{"year_month":"2020-11","sessions":187.0,"energy_kwh":2147.2,"avg_workday_drivers":8.5,"era":"paid_covid"},{"year_month":"2020-12","sessions":220.0,"energy_kwh":2540.3,"avg_workday_drivers":8.8,"era":"paid_covid"},{"year_month":"2021-01","sessions":224.0,"energy_kwh":2329.5,"avg_workday_drivers":10.6,"era":"paid_covid"},{"year_month":"2021-02","sessions":256.0,"energy_kwh":2416.9,"avg_workday_drivers":11.2,"era":"paid_covid"},{"year_month":"2021-03","sessions":255.0,"energy_kwh":2836.4,"avg_workday_drivers":10.1,"era":"paid_covid"},{"year_month":"2021-04","sessions":324.0,"energy_kwh":3668.1,"avg_workday_drivers":14.0,"era":"paid_covid"},{"year_month":"2021-05","sessions":46.0,"energy_kwh":533.5,"avg_workday_drivers":2.1,"era":"paid_covid"},{"year_month":"2021-06","sessions":183.0,"energy_kwh":1853.8,"avg_workday_drivers":6.5,"era":"paid_covid"},{"year_month":"2021-07","sessions":275.0,"energy_kwh":3206.2,"avg_workday_drivers":11.6,"era":"paid_covid"},{"year_month":"2021-08","sessions":271.0,"energy_kwh":3196.0,"avg_workday_drivers":10.6,"era":"paid_covid"},{"year_month":"2021-09","sessions":307.0,"energy_kwh":3485.5,"avg_workday_drivers":13.3,"era":"paid_covid"},{"year_month":"2021-10","sessions":96.0,"energy_kwh":1064.2,"avg_workday_drivers":3.8,"era":"paid_covid"}],"headline":{"covid_drop_sessions_per_workday":-0.8136,"peak_hour":9,"peak_hour_avg_kw":91.8,"peak_to_average_load_ratio":4.7605,"share_of_daily_energy_07_to_11":0.5843}},"session_models":{"energy":{"target":"energy_kwh delivered","train_rows":29244,"train_period":["2016-11-03","2019-08-30"],"test_period":["2019-09-01","2020-03-14"],"test":{"rows":7100,"baseline_driver_request":{"mae":6.1164,"rmse":10.1171,"r2":-0.63},"baseline_driver_history_mean":{"mae":3.7542,"rmse":5.7618,"r2":0.4713},"lightgbm":{"mae":3.0213,"rmse":4.5847,"r2":0.6653}},"covid_shift_test":{"rows":3986,"baseline_driver_request":{"mae":11.9259,"rmse":16.8358,"r2":-4.2627},"baseline_driver_history_mean":{"mae":3.6067,"rmse":5.7206,"r2":0.3924},"lightgbm":{"mae":4.4954,"rmse":6.2329,"r2":0.2787}},"mae_reduction_vs_driver_request":0.506,"mae_reduction_vs_best_baseline":0.1952,"best_iteration":92,"shap_top_features":[{"feature":"hist_energy_mean","mean_abs_shap":2.4173},{"feature":"miles_requested","mean_abs_shap":1.361},{"feature":"kwh_requested","mean_abs_shap":0.9626},{"feature":"hist_delivered_to_requested","mean_abs_shap":0.6091},{"feature":"days_since_last","mean_abs_shap":0.3876},{"feature":"hist_energy_last","mean_abs_shap":0.2628},{"feature":"is_paid_int","mean_abs_shap":0.1525},{"feature":"request_hour_frac","mean_abs_shap":0.1435},{"feature":"expected_stay_hours","mean_abs_shap":0.1352},{"feature":"hist_sessions","mean_abs_shap":0.1243}]},"stay":{"target":"plug_hours (time until unplug)","train_rows":10804,"test_rows":3602,"split_date":"2020-06-24","baseline_driver_expected_departure":{"mae":3.4653,"rmse":8.3296,"r2":-7.3019},"baseline_driver_history_mean":{"mae":2.0901,"rmse":2.7483,"r2":0.0962},"lightgbm":{"mae":1.7103,"rmse":2.267,"r2":0.385},"share_within_1h":{"driver_expected_departure":0.2676,"lightgbm":0.3995},"best_iteration":232,"shap_top_features":[{"feature":"request_hour_frac","mean_abs_shap":0.9547},{"feature":"hist_plug_hours_mean","mean_abs_shap":0.668},{"feature":"expected_stay_hours","mean_abs_shap":0.4318},{"feature":"hist_departure_error_mean","mean_abs_shap":0.2269},{"feature":"days_since_last","mean_abs_shap":0.1387},{"feature":"hist_sessions","mean_abs_shap":0.1074},{"feature":"hist_energy_mean","mean_abs_shap":0.098},{"feature":"iso_dow","mean_abs_shap":0.0952},{"feature":"hist_idle_hours_mean","mean_abs_shap":0.0512},{"feature":"month","mean_abs_shap":0.049}],"mae_reduction_vs_driver_estimate":0.5064},"idle_risk":{"target":"idle_hours > 2 after charging finished","positive_rate_test":0.3942,"roc_auc":0.7918,"average_precision":0.7218,"baseline_rule_expected_stay_gt_6h":{"roc_auc":0.6033,"precision":0.4706,"recall":0.6873},"precision_top20pct":0.7819,"recall_top20pct":0.3965,"shap_top_features":[{"feature":"request_hour_frac","mean_abs_shap":0.4443},{"feature":"temp_mean_c","mean_abs_shap":0.2484},{"feature":"kwh_requested","mean_abs_shap":0.2457},{"feature":"hist_plug_hours_mean","mean_abs_shap":0.2437},{"feature":"expected_stay_hours","mean_abs_shap":0.2361},{"feature":"hist_departure_error_mean","mean_abs_shap":0.2019},{"feature":"hist_idle_hours_mean","mean_abs_shap":0.1772},{"feature":"days_since_last","mean_abs_shap":0.1505},{"feature":"hist_energy_mean","mean_abs_shap":0.1489},{"feature":"hist_sessions","mean_abs_shap":0.1437}]}},"causal_pricing":{"design":"Difference-in-differences, Feb-May vs Jun-Sep, 2019 (price introduced 2019-05-31) vs 2018","outcomes":{"sessions_per_workday":"Sessions per workday","kwh_per_session":"kWh per session","kwh_requested":"kWh requested per session","share_small_topups":"Share of sessions < 5 kWh"},"effects":{"sessions_per_workday":{"effect":0.0673,"std_error":0.0535,"ci95":[-0.0375,0.1721],"p_value":0.2083,"relative_effect":0.1851,"means":{"control_before":0.3686,"control_after":0.3671,"treated_before":0.3635,"treated_after":0.4292},"n_driver_windows":348,"n_drivers":142},"kwh_per_session":{"effect":-2.7769,"std_error":0.8638,"ci95":[-4.4698,-1.0839],"p_value":0.0013,"relative_effect":-0.2151,"means":{"control_before":9.7135,"control_after":10.8615,"treated_before":12.9087,"treated_after":11.2799},"n_driver_windows":348,"n_drivers":142},"kwh_requested":{"effect":-1.844,"std_error":1.5876,"ci95":[-4.9556,1.2677],"p_value":0.2454,"relative_effect":-0.1019,"means":{"control_before":14.1003,"control_after":14.0936,"treated_before":18.0947,"treated_after":16.244},"n_driver_windows":348,"n_drivers":142},"share_small_topups":{"effect":0.0832,"std_error":0.0526,"ci95":[-0.0198,0.1863],"p_value":0.1135,"relative_effect":0.825,"means":{"control_before":0.2469,"control_after":0.218,"treated_before":0.1009,"treated_after":0.1552},"n_driver_windows":348,"n_drivers":142}},"naive_before_after":{"sessions_per_workday":0.0657,"kwh_per_session":-1.6288,"kwh_requested":-1.8507,"share_small_topups":0.0543},"placebo_2018_vs_2017":{"sessions_per_workday":{"effect":0.0161,"std_error":0.0339,"ci95":[-0.0504,0.0826],"p_value":0.6345,"relative_effect":0.0438,"means":{"control_before":0.4189,"control_after":0.4012,"treated_before":0.3686,"treated_after":0.3671},"n_driver_windows":390,"n_drivers":128},"kwh_per_session":{"effect":0.8499,"std_error":0.5146,"ci95":[-0.1586,1.8585],"p_value":0.0986,"relative_effect":0.0875,"means":{"control_before":9.0053,"control_after":9.3034,"treated_before":9.7135,"treated_after":10.8615},"n_driver_windows":390,"n_drivers":128},"kwh_requested":{"effect":-0.257,"std_error":0.5448,"ci95":[-1.3248,0.8109],"p_value":0.6371,"relative_effect":-0.0182,"means":{"control_before":13.0684,"control_after":13.3187,"treated_before":14.1003,"treated_after":14.0936},"n_driver_windows":390,"n_drivers":128},"share_small_topups":{"effect":-0.0234,"std_error":0.0426,"ci95":[-0.1069,0.0602],"p_value":0.5836,"relative_effect":-0.0946,"means":{"control_before":0.2626,"control_after":0.2571,"treated_before":0.2469,"treated_after":0.218},"n_driver_windows":390,"n_drivers":128}},"site_level_did":{"avg_energy_kwh":{"effect":-4.3719,"ci95":[-4.9879,-3.7558],"p_value":0.0,"days":334},"sessions":{"effect":-6.2329,"ci95":[-13.0791,0.6133],"p_value":0.0744,"days":334}},"site_level_placebo_2018_vs_2017":{"avg_energy_kwh":{"effect":0.8671,"ci95":[0.2957,1.4386],"p_value":0.0029,"days":335},"sessions":{"effect":1.6461,"ci95":[-1.7051,4.9972],"p_value":0.3357,"days":335}},"driver_id_churn":{"ids_last_seen_may_2019":88,"ids_first_seen_jun_2019":59,"median_ids_first_seen_per_month_2018":4.0},"drivers_treated_year":60,"drivers_control_year":114},"forecast":{"target":"site energy kWh per day","folds":6,"fold_days":28,"backtest_period":["2019-09-30","2020-03-15"],"scores":{"seasonal_naive":{"wape_workdays":0.336,"mae_kwh_workdays":200.7083,"wape_by_fold":[0.1577,0.4084,0.4013,0.5351,0.3238,0.2039]},"weekday_mean":{"wape_workdays":0.3043,"mae_kwh_workdays":181.7834,"wape_by_fold":[0.1173,0.3296,0.4291,0.4324,0.2784,0.2483]},"ridge":{"wape_workdays":0.2663,"mae_kwh_workdays":159.0816,"wape_by_fold":[0.1312,0.3183,0.3484,0.3403,0.2344,0.2319]},"lightgbm":{"wape_workdays":0.2449,"mae_kwh_workdays":146.3094,"wape_by_fold":[0.1465,0.2809,0.3073,0.3187,0.2088,0.2139]}},"best_model":"lightgbm","wape_improvement_vs_seasonal_naive":0.271,"covid_structural_break":{"wape_first_28_days":10.846,"actual_mean_kwh":38.3191,"predicted_mean_kwh":453.9265}},"segments":{"drivers_clustered":257,"k":3,"silhouette_by_k":{"3":0.1972,"4":0.1895,"5":0.1803,"6":0.1862},"silhouette":0.1972,"features":["sessions_per_active_week","avg_kwh","avg_arrival_hour","arrival_hour_std","avg_expected_stay_h","request_ratio","share_small_topups"],"segments":[{"segment":0,"label":"high-energy, routine","drivers":96,"share_of_drivers":0.3735,"share_of_energy":0.4207,"share_bev":0.4792,"sessions_per_active_week":2.342,"avg_kwh":17.9067,"avg_arrival_hour":8.6689,"arrival_hour_std":1.5037,"avg_expected_stay_h":7.4178,"request_ratio":1.144,"share_small_topups":0.0591},{"segment":1,"label":"late-arriving, irregular","drivers":93,"share_of_drivers":0.3619,"share_of_energy":0.2795,"share_bev":0.4946,"sessions_per_active_week":2.219,"avg_kwh":10.6946,"avg_arrival_hour":10.6183,"arrival_hour_std":2.3963,"avg_expected_stay_h":5.2,"request_ratio":1.2881,"share_small_topups":0.1944},{"segment":2,"label":"over-requesting, frequent","drivers":68,"share_of_drivers":0.2646,"share_of_energy":0.2997,"share_bev":0.3382,"sessions_per_active_week":3.3323,"avg_kwh":7.7351,"avg_arrival_hour":9.1762,"arrival_hour_std":1.9174,"avg_expected_stay_h":6.5474,"request_ratio":1.998,"share_small_topups":0.3077}]},"pipeline":{"dbt_models":11,"dbt_tests":55,"dbt_seeds":1,"dbt_status":{"success":12,"pass":55},"generated_utc":"2026-11-27 13:38 UTC"}},"s":{"monthly":{"year_month":["2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10"],"era":["free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","free","paid_pre_covid","free","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_pre_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid","paid_covid"],"sessions":[179.0,204.0,317.0,620.0,807.0,739.0,775.0,753.0,738.0,812.0,728.0,935.0,835.0,780.0,970.0,790.0,920.0,936.0,978.0,880.0,895.0,1048.0,979.0,1170.0,975.0,894.0,1109.0,1033.0,1084.0,1356.0,9.0,1007.0,968.0,890.0,1139.0,1169.0,1204.0,946.0,1111.0,1240.0,950.0,480.0,88.0,23.0,95.0,204.0,201.0,214.0,271.0,246.0,187.0,220.0,224.0,256.0,255.0,324.0,46.0,183.0,275.0,271.0,307.0,96.0],"energy_kwh":[1503.0,1671.0,2782.0,5421.0,7117.0,6843.0,6797.0,6735.0,6787.0,7724.0,6987.0,9153.0,7684.0,7615.0,9381.0,7597.0,8247.0,8514.0,8965.0,8987.0,9249.0,11158.0,10678.0,14854.0,12866.0,11705.0,14990.0,14571.0,15141.0,19229.0,45.0,14046.0,10163.0,10068.0,12648.0,12866.0,13705.0,10986.0,13076.0,15112.0,11922.0,4898.0,724.0,215.0,917.0,2296.0,2219.0,2376.0,2764.0,2577.0,2147.0,2540.0,2329.0,2417.0,2836.0,3668.0,534.0,1854.0,3206.0,3196.0,3486.0,1064.0]},"hourly":{"free":{"hour_of_day":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"avg_kw":[0.01,0.01,0.0,0.0,0.0,0.22,5.33,32.79,84.01,89.52,59.83,36.33,30.61,32.7,27.31,17.85,9.48,3.01,0.76,0.27,0.13,0.1,0.09,0.04]},"paid_covid":{"hour_of_day":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"avg_kw":[0.06,0.06,0.06,0.05,0.03,0.06,0.51,3.32,7.47,14.69,17.92,16.08,11.76,9.17,7.67,5.41,3.53,1.52,0.63,0.28,0.15,0.06,0.01,0.0]},"paid_pre_covid":{"hour_of_day":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"avg_kw":[0.03,0.04,0.04,0.05,0.05,0.43,5.64,23.43,65.72,99.27,96.02,77.61,56.8,48.47,40.37,28.78,15.75,6.31,2.4,0.94,0.46,0.26,0.08,0.06]}},"arrivals":{"hour":[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"sessions":[6,176,2122,8555,12023,3564,1307,1459,2638,2396,1046,496,392,101,36,19,6,7,1,2]},"stations":{"station_group":["LV22","LV21","PED","LV11","LV23","LV32","LV31"],"utilisation":[0.272,0.229,0.223,0.152,0.117,0.084,0.025],"ports":[20,18,36,16,18,17,15]},"backtest":{"date_day":["2019-09-30","2019-10-01","2019-10-02","2019-10-03","2019-10-04","2019-10-07","2019-10-08","2019-10-09","2019-10-10","2019-10-11","2019-10-15","2019-10-16","2019-10-17","2019-10-18","2019-10-21","2019-10-22","2019-10-23","2019-10-24","2019-10-25","2019-10-28","2019-10-29","2019-10-30","2019-10-31","2019-11-01","2019-11-04","2019-11-05","2019-11-06","2019-11-07","2019-11-08","2019-11-12","2019-11-13","2019-11-14","2019-11-15","2019-11-18","2019-11-19","2019-11-20","2019-11-21","2019-11-22","2019-11-25","2019-11-26","2019-11-27","2019-11-29","2019-12-02","2019-12-03","2019-12-04","2019-12-05","2019-12-06","2019-12-09","2019-12-10","2019-12-11","2019-12-12","2019-12-13","2019-12-16","2019-12-17","2019-12-18","2019-12-19","2019-12-20","2019-12-23","2019-12-24","2019-12-26","2019-12-27","2019-12-30","2019-12-31","2020-01-02","2020-01-03","2020-01-06","2020-01-07","2020-01-08","2020-01-09","2020-01-10","2020-01-13","2020-01-14","2020-01-15","2020-01-16","2020-01-17","2020-01-21","2020-01-22","2020-01-23","2020-01-24","2020-01-27","2020-01-28","2020-01-29","2020-01-30","2020-01-31","2020-02-03","2020-02-04","2020-02-05","2020-02-06","2020-02-07","2020-02-10","2020-02-11","2020-02-12","2020-02-13","2020-02-14","2020-02-18","2020-02-19","2020-02-20","2020-02-21","2020-02-24","2020-02-25","2020-02-26","2020-02-27","2020-02-28","2020-03-02","2020-03-03","2020-03-04","2020-03-05","2020-03-06","2020-03-09","2020-03-10","2020-03-11","2020-03-12","2020-03-13"],"actual":[663.8,681.4,640.0,660.4,617.9,725.7,670.3,604.3,470.7,509.1,663.6,515.9,672.2,310.2,903.7,689.2,599.6,526.1,573.3,367.9,237.9,338.3,830.4,636.3,748.8,700.6,680.1,943.4,667.8,783.4,616.9,800.6,566.4,564.0,371.0,347.6,545.1,397.3,701.7,9.4,85.3,19.1,731.4,665.2,680.7,761.7,609.8,849.9,879.4,667.7,677.6,507.5,876.1,996.9,664.2,961.3,541.8,465.6,30.9,292.8,335.1,378.0,344.8,436.6,687.3,824.1,732.7,522.8,785.7,739.0,795.3,905.4,766.2,710.7,613.5,858.4,610.9,676.2,565.5,821.0,822.1,619.8,788.5,635.3,480.1,218.6,659.0,727.9,162.5,686.8,517.2,652.8,630.6,523.9,702.2,588.8,648.3,575.6,739.0,780.5,547.4,744.6,596.5,582.9,781.0,425.3,680.0,507.5,523.9,528.6,330.9,376.2,87.7],"lightgbm":[688.8,607.2,599.6,592.7,591.1,681.5,623.0,566.2,636.4,597.4,485.8,573.2,610.4,555.1,687.2,602.5,621.5,696.4,631.7,784.1,586.9,571.2,636.9,578.9,778.5,686.3,595.5,671.7,566.2,528.1,638.5,710.2,576.9,746.3,694.2,590.0,729.8,465.9,614.0,373.5,408.8,499.2,742.3,553.8,614.8,558.5,537.9,617.4,537.3,620.3,598.6,529.7,597.2,657.6,547.7,540.8,485.4,843.3,841.9,645.5,592.3,608.3,671.2,593.6,598.1,806.5,707.8,637.7,657.2,738.2,879.6,838.6,668.3,773.8,717.2,620.6,651.0,627.2,540.8,707.5,654.8,551.2,594.0,573.6,690.5,681.5,611.6,587.3,528.2,704.0,647.6,634.6,680.7,557.6,591.7,561.1,648.2,632.6,754.0,672.7,635.3,750.1,615.1,721.7,627.0,648.5,674.7,535.3,727.0,648.2,616.5,647.5,527.7],"seasonal_naive":[726.0,579.3,674.5,670.4,683.0,663.8,681.4,640.0,660.4,617.9,670.3,604.3,470.7,509.1,753.4,663.6,515.9,672.2,310.2,903.7,689.2,599.6,526.1,573.3,367.9,237.9,338.3,830.4,636.3,700.6,680.1,943.4,667.8,673.2,783.4,616.9,800.6,566.4,564.0,371.0,347.6,397.3,701.7,9.4,85.3,0.0,19.1,731.4,665.2,680.7,761.7,609.8,849.9,879.4,667.7,677.6,507.5,876.1,996.9,961.3,541.8,465.6,30.9,292.8,335.1,378.0,344.8,4.8,436.6,687.3,824.1,732.7,522.8,785.7,739.0,905.4,766.2,710.7,613.5,46.0,858.4,610.9,676.2,565.5,821.0,822.1,619.8,788.5,635.3,480.1,218.6,659.0,727.9,162.5,517.2,652.8,630.6,523.9,664.7,702.2,588.8,648.3,575.6,739.0,780.5,547.4,744.6,596.5,582.9,781.0,425.3,680.0,507.5]}}};
+const M = DATA.m, S = DATA.s;
+const get = (p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), M);
+const nf = (d) => new Intl.NumberFormat('en-US', {maximumFractionDigits: d, minimumFractionDigits: d});
+const F = {
+  int: v => nf(0).format(v), num0: v => nf(0).format(v), num1: v => nf(1).format(v), num2: v => nf(2).format(v),
+  num1s: v => (v > 0 ? '+' : '') + nf(1).format(v), num2s: v => (v > 0 ? '+' : '') + nf(2).format(v),
+  num1abs: v => nf(1).format(Math.abs(v)),
+  pct0: v => nf(0).format(v * 100) + '%', pct1: v => nf(1).format(v * 100) + '%',
+  pct0s: v => (v > 0 ? '+' : '−') + nf(0).format(Math.abs(v) * 100) + '%',
+  pct0abs: v => nf(0).format(Math.abs(v) * 100) + '%',
+  hour: v => String(v).padStart(2, '0') + ':00',
+  p: v => v < 0.01 ? '< 0.01' : nf(2).format(v),
+};
+document.querySelectorAll('[data-m]').forEach(el => {
+  const v = get(el.dataset.m);
+  if (v === undefined || v === null) { el.textContent = 'n/a'; return; }
+  const f = F[el.dataset.f];
+  el.textContent = (f ? f(v) : v) + (el.dataset.suffix || '');
+});
+
+const ERA = {free: 'Free', paid_pre_covid: 'Paid, pre-COVID', paid_covid: 'Paid, COVID'};
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const eraColor = () => ({free: css('--s1'), paid_pre_covid: css('--s2'), paid_covid: css('--s3')});
+const table = (id, head, rows, numeric = []) => {
+  const el = document.getElementById(id); if (!el) return;
+  el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th class="${numeric.includes(i) ? 'n' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr class="${r.best ? 'best' : ''}">` + (r.cells || r).map((c, i) => `<td class="${numeric.includes(i) ? 'n' : ''}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+};
+
+function layout(extra = {}) {
+  return Object.assign({
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    font: {family: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', size: 12, color: css('--text-2')},
+    margin: {l: 52, r: 16, t: 28, b: 40},
+    xaxis: {gridcolor: 'rgba(0,0,0,0)', linecolor: css('--grid'), tickcolor: css('--grid'), zeroline: false},
+    yaxis: {gridcolor: css('--grid'), zeroline: false, linecolor: 'rgba(0,0,0,0)'},
+    legend: {orientation: 'h', y: 1.14, x: 0, font: {color: css('--text-2')}},
+    hoverlabel: {bgcolor: css('--surface'), bordercolor: css('--border'), font: {color: css('--text')}},
+    bargap: 0.18,
+  }, extra);
+}
+const cfg = {displayModeBar: false, responsive: true};
+
+function draw() {
+  const C = eraColor();
+  // monthly sessions by era
+  const mo = S.monthly, eras = ['free', 'paid_pre_covid', 'paid_covid'];
+  Plotly.react('c-monthly', eras.map(e => {
+    const idx = mo.era.map((x, i) => x === e ? i : -1).filter(i => i >= 0);
+    return {type: 'bar', name: ERA[e], x: idx.map(i => mo.year_month[i]), y: idx.map(i => mo.sessions[i]),
+      marker: {color: C[e], line: {color: css('--surface'), width: 1}},
+      hovertemplate: '%{x}<br>%{y:,} sessions<extra>' + ERA[e] + '</extra>'};
+  }), layout({yaxis: {title: {text: 'sessions per month'}, gridcolor: css('--grid'), zeroline: false}, barmode: 'overlay'}), cfg);
+
+  // hourly profile
+  Plotly.react('c-hourly', ['free', 'paid_pre_covid', 'paid_covid'].map(e => ({
+    type: 'scatter', mode: 'lines', name: ERA[e], x: S.hourly[e].hour_of_day, y: S.hourly[e].avg_kw,
+    line: {color: C[e], width: 2, shape: 'spline', smoothing: 0.4},
+    hovertemplate: '%{x}:00 · %{y:.1f} kW<extra>' + ERA[e] + '</extra>'})),
+    layout({xaxis: {title: {text: 'hour of day'}, dtick: 3, linecolor: css('--grid'), gridcolor: 'rgba(0,0,0,0)'},
+            yaxis: {title: {text: 'average kW (workdays)'}, gridcolor: css('--grid'), zeroline: false}, hovermode: 'x unified'}), cfg);
+
+  // idle split
+  const it = M.analytics.idle_time_paid_era;
+  Plotly.react('c-idle', [
+    {type: 'bar', orientation: 'h', name: 'Charging', y: ['Avg session'], x: [it.avg_charge_hours], marker: {color: css('--s1')},
+     text: ['charging ' + it.avg_charge_hours.toFixed(1) + ' h'], textposition: 'inside', insidetextanchor: 'start', textfont: {color: '#fff'},
+     hovertemplate: 'Charging: %{x:.2f} h<extra></extra>'},
+    {type: 'bar', orientation: 'h', name: 'Idle (full, still plugged in)', y: ['Avg session'], x: [it.avg_plug_hours - it.avg_charge_hours],
+     marker: {color: css('--base')}, text: ['idle ' + (it.avg_plug_hours - it.avg_charge_hours).toFixed(1) + ' h'], textposition: 'inside',
+     insidetextanchor: 'start', textfont: {color: css('--text')}, hovertemplate: 'Idle: %{x:.2f} h<extra></extra>'}],
+    layout({barmode: 'stack', legend: {orientation: 'h', y: 1.3, x: 0, traceorder: 'normal'}, margin: {l: 10, r: 16, t: 30, b: 34}, yaxis: {visible: false},
+            xaxis: {title: {text: 'hours plugged in'}, gridcolor: css('--grid'), zeroline: false}}), cfg);
+
+  // stations
+  const st = S.stations;
+  Plotly.react('c-stations', [{type: 'bar', orientation: 'h', y: st.station_group, x: st.utilisation,
+    marker: {color: css('--s1')}, text: st.utilisation.map(v => (v * 100).toFixed(0) + '%'), textposition: 'outside', cliponaxis: false,
+    customdata: st.ports, hovertemplate: '%{y}: %{x:.1%} of workday charging<br>%{customdata} ports<extra></extra>'}],
+    layout({yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)'}, xaxis: {tickformat: '.0%', gridcolor: css('--grid'), zeroline: false},
+            margin: {l: 52, r: 48, t: 10, b: 30}}), cfg);
+
+  // model comparisons (one highlighted bar = the model, baselines recessive)
+  const bars = (id, title, items, unit) => Plotly.react(id, [{type: 'bar', orientation: 'h', y: items.map(i => i[0]), x: items.map(i => i[1]),
+    marker: {color: items.map(i => i[2] ? css('--s1') : css('--base'))}, text: items.map(i => i[1].toFixed(2) + ' ' + unit),
+    textposition: 'outside', cliponaxis: false, hovertemplate: '%{y}: MAE %{x:.2f} ' + unit + '<extra></extra>'}],
+    layout({title: {text: title, font: {size: 14, color: css('--text')}, x: 0}, yaxis: {autorange: 'reversed'},
+            xaxis: {title: {text: 'mean absolute error (' + unit + ')'}, gridcolor: css('--grid'), zeroline: false}, margin: {l: 150, r: 60, t: 40, b: 40}}), cfg);
+  const en = M.session_models.energy.test, sy = M.session_models.stay;
+  bars('c-energy', 'Energy per session (test: Sep 2019 - Mar 2020)', [
+    ['Driver request', en.baseline_driver_request.mae], ['Driver history mean', en.baseline_driver_history_mean.mae], ['LightGBM', en.lightgbm.mae, true]], 'kWh');
+  bars('c-stay', 'Time until unplug (test: last 25% of paid era)', [
+    ['Driver estimate', sy.baseline_driver_expected_departure.mae], ['Driver history mean', sy.baseline_driver_history_mean.mae], ['LightGBM', sy.lightgbm.mae, true]], 'h');
+
+  // DiD slope chart
+  const k = M.causal_pricing.effects.kwh_per_session.means;
+  Plotly.react('c-did', [
+    {type: 'scatter', mode: 'lines+markers+text', name: '2018 (no price change)', x: ['Feb-May', 'Jun-Sep'], y: [k.control_before, k.control_after],
+     line: {color: css('--base'), width: 2}, marker: {size: 9}, text: ['', '2018'], textposition: 'middle right', cliponaxis: false,
+     hovertemplate: '2018 %{x}: %{y:.2f} kWh<extra></extra>'},
+    {type: 'scatter', mode: 'lines+markers+text', name: '2019 (paid from 31 May)', x: ['Feb-May', 'Jun-Sep'], y: [k.treated_before, k.treated_after],
+     line: {color: css('--s2'), width: 2}, marker: {size: 9}, text: ['', '2019'], textposition: 'middle right', cliponaxis: false,
+     hovertemplate: '2019 %{x}: %{y:.2f} kWh<extra></extra>'}],
+    layout({yaxis: {title: {text: 'mean kWh per session'}, gridcolor: css('--grid'), zeroline: false}, margin: {l: 56, r: 64, t: 40, b: 40}}), cfg);
+
+  // forecast backtest
+  const b = S.backtest;
+  Plotly.react('c-forecast', [
+    {type: 'scatter', mode: 'lines', name: 'Actual', x: b.date_day, y: b.actual, line: {color: css('--text'), width: 1.6}},
+    {type: 'scatter', mode: 'lines', name: 'LightGBM forecast', x: b.date_day, y: b.lightgbm, line: {color: css('--s1'), width: 2}},
+    {type: 'scatter', mode: 'lines', name: 'Same day last week', x: b.date_day, y: b.seasonal_naive, line: {color: css('--base'), width: 1.5, dash: 'dot'}}],
+    layout({yaxis: {title: {text: 'kWh per workday'}, gridcolor: css('--grid'), zeroline: false}, hovermode: 'x unified'}), cfg);
+}
+
+// tables
+table('funnel', ['Layer', 'Rows'], [
+  ['raw (as downloaded)', F.int(M.data_quality.raw_rows)], ['staging', F.int(M.data_quality.staged_rows)],
+  ['fact table', F.int(M.data_quality.fact_rows)],
+  ['removed (duplicates, no meter reading)', F.int(M.data_quality.rows_removed) + ' (' + F.pct1(1 - M.data_quality.pct_rows_kept) + ')']], [1]);
+table('t-monthly', ['Month', 'Era', 'Sessions', 'kWh'], S.monthly.year_month.map((m, i) =>
+  [m, ERA[S.monthly.era[i]], F.int(S.monthly.sessions[i]), F.int(S.monthly.energy_kwh[i])]), [2, 3]);
+table('t-hourly', ['Hour', ...Object.keys(ERA).map(e => ERA[e] + ' kW')], S.hourly.free.hour_of_day.map((h, i) =>
+  [F.hour(h), ...Object.keys(ERA).map(e => F.num1(S.hourly[e].avg_kw[i]))]), [1, 2, 3]);
+table('t-power', ['Powertrain', 'Drivers', 'Sessions', 'kWh / session'], M.analytics.powertrain_mix.map(r =>
+  [r.powertrain, F.int(r.drivers), F.int(r.sessions), F.num1(r.avg_kwh)]), [1, 2, 3]);
+const cp = M.causal_pricing;
+table('t-did', ['Outcome', 'Effect', '95% CI', 'p'], Object.keys(cp.outcomes).map(o => {
+  const e = cp.effects[o]; const pct = o.startsWith('share') || o === 'sessions_per_workday';
+  const fmt = v => pct ? F.num2s(v) : F.num1s(v);
+  return {cells: [cp.outcomes[o], fmt(e.effect), fmt(e.ci95[0]) + ' to ' + fmt(e.ci95[1]), F.p(e.p_value)], best: e.p_value < 0.05};
+}), [1, 3]);
+const fs = M.forecast.scores, NAMES = {seasonal_naive: 'Same day last week', weekday_mean: 'Mean of last 4 same weekdays', ridge: 'Ridge regression', lightgbm: 'LightGBM'};
+table('t-forecast', ['Model', 'WAPE (workdays)', 'MAE kWh/day'], Object.keys(fs).map(k =>
+  ({cells: [NAMES[k], F.pct1(fs[k].wape_workdays), F.int(fs[k].mae_kwh_workdays)], best: k === M.forecast.best_model})), [1, 2]);
+table('t-segments', ['Persona', 'Drivers', 'Energy share', 'Sessions / week', 'kWh / session', 'Arrives', 'Request ÷ delivered', '% top-ups < 5 kWh'],
+  M.segments.segments.map(s => [s.label, F.int(s.drivers), F.pct0(s.share_of_energy), F.num1(s.sessions_per_active_week), F.num1(s.avg_kwh),
+    String(Math.floor(s.avg_arrival_hour)).padStart(2, '0') + ':' + String(Math.round((s.avg_arrival_hour % 1) * 60)).padStart(2, '0'),
+    F.num1(s.request_ratio) + '×', F.pct0(s.share_small_topups)]), [1, 2, 3, 4, 6, 7]);
+
+draw();
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+</script>
+</body>
+</html>

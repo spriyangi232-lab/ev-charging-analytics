@@ -1,0 +1,26 @@
+{
+  "sessions": {
+    "file": "workplace_charging_sessions.parquet",
+    "source_url": "https://openenergyhub.ornl.gov/api/explore/v2.1/catalog/datasets/workplace-charging-data/exports/parquet",
+    "fetched_at_utc": "2026-11-27T13:22:02+00:00",
+    "bytes": 2911081,
+    "rows": 40972,
+    "sha256": "3273661e1b518e837bf4042be0d15f6f16a958a7f8007d55b79233c5b87b2b9b"
+  },
+  "weather": {
+    "file": "weather_daily_golden_co.json",
+    "source_url": "https://archive-api.open-meteo.com/v1/archive?latitude=39.74&longitude=-105.17&start_date=2016-11-01&end_date=2021-10-31&daily=temperature_2m_max%2Ctemperature_2m_min%2Ctemperature_2m_mean%2Cprecipitation_sum%2Csnowfall_sum&timezone=America%2FDenver",
+    "fetched_at_utc": "2026-11-27T13:22:10+00:00",
+    "bytes": 120160,
+    "rows": 1826,
+    "sha256": "a8d01d4dfd2a51859d67d9dfe1f2e6fde1a6a81e1df55bf6770cdcd4205234d3"
+  },
+  "holidays": {
+    "file": "us_federal_holidays.csv",
+    "source_url": "python holidays==0.109 US()",
+    "fetched_at_utc": "2026-11-27T13:22:10+00:00",
+    "bytes": 2124,
+    "rows": 70,
+    "sha256": "83be93cb5e1352abf72f6a7cff7c54b18af10f43adbaded195fd2ae7b49f94be"
+  }
+}

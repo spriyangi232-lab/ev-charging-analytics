@@ -1,0 +1,8 @@
+evca:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      # Set by the pipeline (evca.config.DUCKDB_PATH); default for manual dbt runs.
+      path: "{{ env_var('EVCA_DUCKDB_PATH', '../data/warehouse/ev_charging.duckdb') }}"
+      threads: 4

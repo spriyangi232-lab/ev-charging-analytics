@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Bronze layer. Loaded as delivered by src/evca/load.py; never edited.
+    schema: raw
+    tables:
+      - name: sessions
+        description: >
+          NREL Workplace Charging Data (data.nrel.gov submission 182), via the
+          ORNL Open Energy Hub. One row per charging request made by an employee
+          through the site's charging app. Numbers and timestamps arrive as text
+          and missing values arrive as the string 'NULL'.
+        columns:
+          - name: driverid
+            tests: [not_null]
+          - name: request_entry_time
+            tests: [not_null]
+      - name: weather_daily
+        description: Open-Meteo ERA5 daily weather for Golden, Colorado (local days).
+        columns:
+          - name: weather_date
+            tests: [not_null, unique]
+      - name: holidays
+        description: US federal holidays generated with the python `holidays` package.
+        columns:
+          - name: holiday_date
+            tests: [not_null, unique]

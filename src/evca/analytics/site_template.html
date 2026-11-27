@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workplace EV Charging: Data Engineering, Analytics and Data Science</title>
+<meta name="description" content="End-to-end project on 40,000 real workplace EV charging sessions: DuckDB + dbt pipeline, KPI analytics, prediction models, a causal pricing study and demand forecasting.">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+:root {
+  color-scheme: light;
+  --surface: #fcfcfb; --surface-2: #f3f2ee; --border: #e1e0d9;
+  --text: #0b0b0b; --text-2: #52514e; --muted: #898781; --grid: #e1e0d9;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --base: #b9b7af;
+  --good: #006300; --accent: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #1a1a19; --surface-2: #232322; --border: #2c2c2a;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #898781; --grid: #2c2c2a;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --base: #5c5b57;
+    --good: #0ca30c; --accent: #3987e5;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 0 20px 80px; }
+header.hero { padding: 56px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.eyebrow { color: var(--text-2); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -.01em; }
+h2 { font-size: 26px; margin: 56px 0 6px; letter-spacing: -.01em; }
+h3 { font-size: 18px; margin: 32px 0 6px; }
+p { margin: 8px 0; max-width: 70ch; }
+.lede { font-size: 18px; color: var(--text-2); max-width: 64ch; }
+.links a { color: var(--accent); margin-right: 18px; font-weight: 600; text-decoration: none; }
+.links a:hover { text-decoration: underline; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+.tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .v { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .l { color: var(--text-2); font-size: 13px; margin-top: 4px; }
+.section-tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; margin-top: 56px; }
+.section-tag + h2 { margin-top: 10px; }
+.chart { width: 100%; height: 340px; margin-top: 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+.card { border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; background: var(--surface); }
+.finding { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 14px 0; }
+.finding b { font-weight: 650; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 10px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-2); font-weight: 600; }
+td.n, th.n { text-align: right; }
+tr.best td { font-weight: 650; }
+details { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
+summary { cursor: pointer; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9em; background: var(--surface-2);
+  padding: 1px 5px; border-radius: 4px; }
+.arch { width: 100%; height: auto; margin: 16px 0; }
+.arch .box { fill: var(--surface-2); stroke: var(--border); }
+.arch .t { fill: var(--text); font: 600 13px system-ui, sans-serif; }
+.arch .st { fill: var(--text-2); font: 12px system-ui, sans-serif; }
+.arch .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+.arch .lane { fill: none; stroke: var(--border); stroke-dasharray: 4 4; }
+.arch .lt { fill: var(--muted); font: 700 11px system-ui, sans-serif; letter-spacing: .08em; }
+ul.rec li { margin: 8px 0; }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--text-2); font-size: 14px; }
+.muted { color: var(--text-2); }
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <p class="eyebrow">Data engineering · Analytics · Data science</p>
+  <h1>Workplace EV charging: when the chargers are busy, who blocks them, and what pricing did</h1>
+  <p class="lede">An end-to-end project on <span data-m="analytics.overview.sessions" data-f="int"></span> real charging sessions
+    from <span data-m="analytics.overview.drivers" data-f="int"></span> employees at a US national laboratory
+    (<span data-m="analytics.overview.first_day"></span> to <span data-m="analytics.overview.last_day"></span>).
+    Raw API data goes through a tested DuckDB + dbt warehouse into KPIs, prediction models, a causal study of the switch from free
+    to paid charging, and a demand forecast.</p>
+  <p class="links"><a href="https://github.com/spriyangi232-lab/ev-charging-analytics">Source code</a>
+    <a href="#de">Pipeline</a><a href="#analytics">Analytics</a><a href="#ds">Data science</a><a href="#recs">Recommendations</a></p>
+  <div class="tiles">
+    <div class="tile"><div class="v" data-m="analytics.overview.energy_mwh" data-f="num1" data-suffix=" MWh"></div><div class="l">energy delivered</div></div>
+    <div class="tile"><div class="v" data-m="analytics.idle_time_paid_era.idle_share_of_plug_time" data-f="pct0"></div><div class="l">of plugged-in time the car is already full (idle)</div></div>
+    <div class="tile"><div class="v" data-m="analytics.headline.share_of_daily_energy_07_to_11" data-f="pct0"></div><div class="l">of daily energy drawn 07:00-11:00</div></div>
+    <div class="tile"><div class="v" data-m="causal_pricing.effects.kwh_per_session.relative_effect" data-f="pct0s"></div><div class="l">kWh per session after charging became paid (causal estimate)</div></div>
+    <div class="tile"><div class="v" data-m="session_models.stay.mae_reduction_vs_driver_estimate" data-f="pct0"></div><div class="l">smaller error than drivers' own departure estimates</div></div>
+    <div class="tile"><div class="v" data-m="analytics.headline.covid_drop_sessions_per_workday" data-f="pct0s"></div><div class="l">sessions per workday after COVID</div></div>
+  </div>
+</header>
+
+<span class="section-tag" id="de">1 · Data engineering</span>
+<h2>From three raw sources to a tested warehouse</h2>
+<p>Sessions come from the ORNL Open Energy Hub API (a mirror of NREL's Workplace Charging Data), weather from the Open-Meteo
+  archive API, and federal holidays from a Python library. Each download is logged with its row count and SHA-256 hash. dbt builds
+  medallion layers in DuckDB and runs <span data-m="pipeline.dbt_tests" data-f="int"></span> data tests on every build, and the
+  pipeline stops if any test fails.</p>
+<svg class="arch" viewBox="0 0 1000 300" role="img" aria-label="Pipeline architecture: three sources are ingested into a raw layer, transformed by dbt through staging, intermediate and marts, then used by analytics, models, the website and the dashboard">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#898781"/></marker></defs>
+  <rect class="lane" x="10" y="10" width="190" height="280" rx="8"/><text class="lt" x="22" y="32">SOURCES</text>
+  <rect class="lane" x="220" y="10" width="520" height="280" rx="8"/><text class="lt" x="232" y="32">DUCKDB WAREHOUSE · dbt</text>
+  <rect class="lane" x="760" y="10" width="230" height="280" rx="8"/><text class="lt" x="772" y="32">CONSUMERS</text>
+  <rect class="box" x="24" y="50" width="162" height="62" rx="6"/><text class="t" x="36" y="75">Charging sessions</text><text class="st" x="36" y="95">ORNL API · parquet</text>
+  <rect class="box" x="24" y="126" width="162" height="62" rx="6"/><text class="t" x="36" y="151">Daily weather</text><text class="st" x="36" y="171">Open-Meteo API · JSON</text>
+  <rect class="box" x="24" y="202" width="162" height="62" rx="6"/><text class="t" x="36" y="227">Federal holidays</text><text class="st" x="36" y="247">holidays lib · CSV</text>
+  <rect class="box" x="236" y="110" width="110" height="80" rx="6"/><text class="t" x="248" y="138">raw</text><text class="st" x="248" y="158">as delivered</text><text class="st" x="248" y="175">+ lineage cols</text>
+  <rect class="box" x="364" y="110" width="110" height="80" rx="6"/><text class="t" x="376" y="138">staging</text><text class="st" x="376" y="158">typed, renamed</text><text class="st" x="376" y="175">NULLs fixed</text>
+  <rect class="box" x="492" y="110" width="110" height="80" rx="6"/><text class="t" x="504" y="138">intermediate</text><text class="st" x="504" y="158">dedupe, flags</text><text class="st" x="504" y="175">time repair</text>
+  <rect class="box" x="620" y="60" width="108" height="180" rx="6"/><text class="t" x="632" y="86">marts</text>
+  <text class="st" x="632" y="108">fct_sessions</text><text class="st" x="632" y="126">dim_driver</text><text class="st" x="632" y="144">dim_station</text>
+  <text class="st" x="632" y="162">dim_date</text><text class="st" x="632" y="180">agg_hourly_load</text><text class="st" x="632" y="198">agg_daily_site</text><text class="st" x="632" y="216">agg_station_mo.</text>
+  <rect class="box" x="776" y="50" width="198" height="46" rx="6"/><text class="t" x="788" y="78">KPI SQL → metrics.json</text>
+  <rect class="box" x="776" y="106" width="198" height="46" rx="6"/><text class="t" x="788" y="134">ML · causal · forecast</text>
+  <rect class="box" x="776" y="162" width="198" height="46" rx="6"/><text class="t" x="788" y="190">This website</text>
+  <rect class="box" x="776" y="218" width="198" height="46" rx="6"/><text class="t" x="788" y="246">Streamlit dashboard</text>
+  <path class="ln" d="M186,81 C210,81 212,140 236,140"/><path class="ln" d="M186,157 L236,152"/><path class="ln" d="M186,233 C210,233 212,165 236,165"/>
+  <path class="ln" d="M346,150 L364,150"/><path class="ln" d="M474,150 L492,150"/><path class="ln" d="M602,150 L620,150"/>
+  <path class="ln" d="M728,100 L776,73"/><path class="ln" d="M728,130 L776,129"/><path class="ln" d="M728,170 L776,185"/><path class="ln" d="M728,200 L776,241"/>
+</svg>
+<div class="grid2">
+  <div>
+    <h3>Row funnel</h3>
+    <table id="funnel"></table>
+    <p class="muted">Only duplicates and sessions without a meter reading are removed. Everything else is repaired or flagged, not dropped.</p>
+  </div>
+  <div>
+    <h3>The hardest data problem: unreliable charge times</h3>
+    <p>In the free era, <span data-m="data_quality.flags.dq_rounded_charge_time" data-f="int"></span> charge start times are rounded to
+      15 minutes. As a result, <span data-m="data_quality.flags.dq_power_above_site_max" data-f="int"></span> sessions look as if they drew more than
+      the 7.7 kW the chargers can deliver, and <span data-m="data_quality.flags.dq_negative_charge_duration" data-f="int"></span> appear to end
+      before they start. The meter reading is still correct. Dropping these rows would delete about a quarter of the energy, so the
+      charge window is rebuilt as <code>energy ÷ port power</code>. Each row is labelled with where its timing came from, and a dbt test checks
+      that spreading energy across the hours neither creates nor loses any.</p>
+    <p class="muted">Charge timing observed directly for <span data-m="data_quality.pct_sessions_observed_timing" data-f="pct0"></span> of sessions.</p>
+  </div>
+</div>
+
+<span class="section-tag" id="analytics">2 · Analytics</span>
+<h2>When and how the chargers are used</h2>
+<h3>Monthly sessions across three eras</h3>
+<p>Demand grew steadily while charging was free, continued to grow after charging became paid on 31 May 2019, and fell by
+  <span data-m="analytics.headline.covid_drop_sessions_per_workday" data-f="pct0abs"></span> per workday once COVID sent people home.</p>
+<div id="c-monthly" class="chart" role="img" aria-label="Monthly charging sessions coloured by era"></div>
+<details><summary>Show data</summary><table id="t-monthly"></table></details>
+
+<div class="grid2">
+  <div>
+    <h3>A sharp morning peak</h3>
+    <p>On pre-COVID workdays the site draws <span data-m="analytics.headline.peak_hour_avg_kw" data-f="num0" data-suffix=" kW"></span> on
+      average at <span data-m="analytics.headline.peak_hour" data-f="hour"></span>, which is
+      <span data-m="analytics.headline.peak_to_average_load_ratio" data-f="num1" data-suffix="×"></span> the daily average.
+      Everyone arrives at once and starts charging immediately.</p>
+    <div id="c-hourly" class="chart" role="img" aria-label="Average site load by hour of day, by era"></div>
+    <details><summary>Show data</summary><table id="t-hourly"></table></details>
+  </div>
+  <div>
+    <h3>Ports are blocked after the battery is full</h3>
+    <p>When charging became paid, the system began recording plug-out times. The average car stays plugged in for
+      <span data-m="analytics.idle_time_paid_era.avg_plug_hours" data-f="num1" data-suffix=" h"></span> but charges for only
+      <span data-m="analytics.idle_time_paid_era.avg_charge_hours" data-f="num1" data-suffix=" h"></span>.
+      <span data-m="analytics.idle_time_paid_era.share_idle_over_2h" data-f="pct0"></span> of sessions leave the port idle for more than 2 hours,
+      which adds up to <span data-m="analytics.idle_time_paid_era.total_idle_port_hours" data-f="int"></span> port-hours other drivers could have used.</p>
+    <div id="c-idle" class="chart" style="height:170px" role="img" aria-label="Average plugged-in time split into charging and idle"></div>
+    <p>Drivers' own estimates are rough. Only <span data-m="analytics.departure_accuracy.share_within_30_min" data-f="pct0"></span> leave within
+      30 minutes of the time they gave, and the typical miss is <span data-m="analytics.departure_accuracy.median_abs_error_hours" data-f="num1" data-suffix=" h"></span>.
+      They also request a median <span data-m="analytics.session_behaviour_by_era.0.median_request_to_delivered_ratio" data-f="num1" data-suffix="×"></span>
+      more energy than their car takes.</p>
+  </div>
+</div>
+
+<div class="grid2">
+  <div>
+    <h3>Utilisation by charger group</h3>
+    <p>Share of the 07:00-19:00 workday each port spends actively charging (pre-COVID monthly average). Low numbers alongside a
+      morning queue mean the problem is timing, not the number of chargers.</p>
+    <div id="c-stations" class="chart" style="height:300px" role="img" aria-label="Average monthly utilisation by charger group"></div>
+  </div>
+  <div>
+    <h3>Who uses the energy</h3>
+    <table id="t-power"></table>
+    <p>The top 10% of drivers take <span data-m="analytics.driver_concentration.top10pct_energy_share" data-f="pct0"></span> of all energy, and the top 20% take
+      <span data-m="analytics.driver_concentration.top20pct_energy_share" data-f="pct0"></span>. Battery EVs take more per session than plug-in hybrids.</p>
+  </div>
+</div>
+
+<span class="section-tag" id="ds">3 · Data science</span>
+<h2>Prediction, causation and forecasting</h2>
+
+<h3>3a. Predicting each request: energy, stay time and idle risk</h3>
+<p>A smart-charging scheduler needs to know how much energy each car will take and when it will leave. Drivers already enter
+  both in the app, so their entries are the baseline to beat. The LightGBM models only use information available when the
+  request is made, including each driver's history from <i>earlier</i> sessions. They are tested on later months than they
+  were trained on.</p>
+<div id="c-energy" class="chart" style="height:210px" role="img" aria-label="Energy model error compared with baselines"></div>
+<div id="c-stay" class="chart" style="height:210px" role="img" aria-label="Stay model error compared with baselines"></div>
+<div class="finding"><b>Energy:</b> MAE <span data-m="session_models.energy.test.lightgbm.mae" data-f="num1" data-suffix=" kWh"></span>
+  against <span data-m="session_models.energy.test.baseline_driver_request.mae" data-f="num1" data-suffix=" kWh"></span> for the driver's own request
+  (<span data-m="session_models.energy.mae_reduction_vs_driver_request" data-f="pct0"></span> lower) and
+  <span data-m="session_models.energy.mae_reduction_vs_best_baseline" data-f="pct0"></span> lower than the driver's historical average.
+  <b>Stay time:</b> MAE <span data-m="session_models.stay.lightgbm.mae" data-f="num1" data-suffix=" h"></span> against
+  <span data-m="session_models.stay.baseline_driver_expected_departure.mae" data-f="num1" data-suffix=" h"></span> for the driver's estimate.
+  <b>Idle risk</b> (idle for more than 2 h): ROC-AUC <span data-m="session_models.idle_risk.roc_auc" data-f="num2"></span>, against
+  <span data-m="session_models.idle_risk.baseline_rule_expected_stay_gt_6h.roc_auc" data-f="num2"></span> for a rule based on expected stay. Among the 20% of sessions the model flags,
+  <span data-m="session_models.idle_risk.precision_top20pct" data-f="pct0"></span> really do go idle, so a "move your car" reminder sent to them would rarely be wasted.</div>
+<p class="muted">An honest limitation: on COVID-era data the energy model's MAE rises to
+  <span data-m="session_models.energy.covid_shift_test.lightgbm.mae" data-f="num1" data-suffix=" kWh"></span>, which is worse than the plain driver-history
+  baseline (<span data-m="session_models.energy.covid_shift_test.baseline_driver_history_mean.mae" data-f="num1" data-suffix=" kWh"></span>).
+  When behaviour shifts, a model trained on the old regime must be retrained, and the simple baseline is the safer fallback.</p>
+
+<h3>3b. Did charging for electricity change behaviour? A difference-in-differences study</h3>
+<p>Charging became paid on 31 May 2019. A simple before/after comparison mixes the price effect with seasonal change and a growing
+  driver base. This study compares the change from Feb-May to Jun-Sep in 2019 with the same calendar change in 2018, using the
+  same drivers within each year, driver fixed effects, and standard errors clustered by driver.</p>
+<div class="grid2">
+  <div><div id="c-did" class="chart" style="height:300px" role="img" aria-label="kWh per session before and after, 2019 versus 2018"></div></div>
+  <div>
+    <table id="t-did"></table>
+    <p class="muted">Placebo check (2018 vs 2017, when nothing changed): <span data-m="causal_pricing.placebo_2018_vs_2017.kwh_per_session.effect" data-f="num2s" data-suffix=" kWh"></span>,
+      p = <span data-m="causal_pricing.placebo_2018_vs_2017.kwh_per_session.p_value" data-f="p"></span>.
+      A site-level version that does not rely on driver IDs gives <span data-m="causal_pricing.site_level_did.avg_energy_kwh.effect" data-f="num1s" data-suffix=" kWh"></span>.</p>
+  </div>
+</div>
+<div class="finding"><b>Result:</b> after the switch to paid charging, a typical session delivered
+  <span data-m="causal_pricing.effects.kwh_per_session.effect" data-f="num1abs" data-suffix=" kWh"></span> less
+  (<span data-m="causal_pricing.effects.kwh_per_session.relative_effect" data-f="pct0abs"></span>, 95% CI
+  <span data-m="causal_pricing.effects.kwh_per_session.ci95.0" data-f="num1"></span> to <span data-m="causal_pricing.effects.kwh_per_session.ci95.1" data-f="num1"></span>).
+  There is no clear change in how often people charge. Drivers kept coming but took less: they topped up at work instead of filling up.</div>
+<p class="muted">Caveat found in the data: the paid system re-issued accounts. <span data-m="causal_pricing.driver_id_churn.ids_last_seen_may_2019" data-f="int"></span> driver IDs end in May 2019 and
+  <span data-m="causal_pricing.driver_id_churn.ids_first_seen_jun_2019" data-f="int"></span> new ones start in June. The usual rate is about <span data-m="causal_pricing.driver_id_churn.median_ids_first_seen_per_month_2018" data-f="int"></span> a month.
+  The within-driver estimate therefore uses the <span data-m="causal_pricing.drivers_treated_year" data-f="int"></span> drivers whose IDs carried over. Because price and platform changed on the
+  same day, the effect belongs to the paid platform as a whole.</p>
+
+<h3>3c. Forecasting daily site energy</h3>
+<p>A rolling-origin backtest uses 6 folds of 28 days each, and every fold trains only on the past. Features are known at least 7 days ahead:
+  calendar, holidays, lagged demand and weather. LightGBM reaches a workday WAPE of <span data-m="forecast.scores.lightgbm.wape_workdays" data-f="pct1"></span>, against
+  <span data-m="forecast.scores.seasonal_naive.wape_workdays" data-f="pct1"></span> for "same day last week".</p>
+<div id="c-forecast" class="chart" role="img" aria-label="Forecast backtest: actual daily energy against forecasts"></div>
+<table id="t-forecast"></table>
+<p class="muted">The COVID break is reported separately, not averaged in: in the first COVID month a model trained on pre-COVID data predicted
+  <span data-m="forecast.covid_structural_break.predicted_mean_kwh" data-f="int" data-suffix=" kWh"></span> per workday against an actual
+  <span data-m="forecast.covid_structural_break.actual_mean_kwh" data-f="int" data-suffix=" kWh"></span>.</p>
+
+<h3>3d. Driver personas</h3>
+<p>k-means on seven behaviour features for <span data-m="segments.drivers_clustered" data-f="int"></span> pre-COVID drivers with at least 20 sessions,
+  with k chosen by silhouette score (<span data-m="segments.silhouette" data-f="num2"></span>). That score is modest: driver behaviour varies along a spectrum, so these
+  personas are useful summaries rather than sharply separate groups.</p>
+<table id="t-segments"></table>
+
+<span class="section-tag" id="recs">4 · Recommendations</span>
+<h2>What the facility should do</h2>
+<ul class="rec">
+  <li><b>Spread the morning peak with managed charging.</b> <span data-m="analytics.headline.share_of_daily_energy_07_to_11" data-f="pct0"></span> of energy is drawn between 07:00 and 11:00, while
+    cars stay plugged in for about <span data-m="analytics.idle_time_paid_era.avg_plug_hours" data-f="num0" data-suffix=" h"></span>. The stay model gives a scheduler a departure estimate with
+    <span data-m="session_models.stay.mae_reduction_vs_driver_estimate" data-f="pct0"></span> less error than drivers' own entries.</li>
+  <li><b>Free up blocked ports.</b> Send a reminder (or charge an idle fee) to the sessions the idle-risk model flags: <span data-m="session_models.idle_risk.precision_top20pct" data-f="pct0"></span> of them go idle.</li>
+  <li><b>Use history-based defaults in the app.</b> Drivers over-request energy. Pre-filling the request with the model's estimate gives the scheduler better inputs.</li>
+  <li><b>Expect pricing to cut energy per session, not visits.</b> Model future tariff changes as fewer kWh per session (about <span data-m="causal_pricing.effects.kwh_per_session.relative_effect" data-f="pct0abs"></span>), not as fewer sessions.</li>
+  <li><b>Fix identity and timestamps at the source.</b> Keep driver IDs stable across platform changes and log charge times to the second. Both problems limited this analysis.</li>
+</ul>
+
+<footer>
+  <p><b>Data.</b> NREL Workplace Charging Data (data.nrel.gov submission 182) via the ORNL Open Energy Hub; Open-Meteo historical weather (ERA5) for Golden, Colorado,
+    assumed to be the site location; US federal holidays from the <code>holidays</code> package. Driver IDs are anonymous.</p>
+  <p><b>Stack.</b> Python · DuckDB · dbt · LightGBM · SHAP · statsmodels · scikit-learn · Plotly · Streamlit · GitHub Actions. Every number on this page comes from
+    <code>results/metrics.json</code>, which the pipeline generates.</p>
+  <p>Generated <span data-m="pipeline.generated_utc"></span>.</p>
+</footer>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const M = DATA.m, S = DATA.s;
+const get = (p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), M);
+const nf = (d) => new Intl.NumberFormat('en-US', {maximumFractionDigits: d, minimumFractionDigits: d});
+const F = {
+  int: v => nf(0).format(v), num0: v => nf(0).format(v), num1: v => nf(1).format(v), num2: v => nf(2).format(v),
+  num1s: v => (v > 0 ? '+' : '') + nf(1).format(v), num2s: v => (v > 0 ? '+' : '') + nf(2).format(v),
+  num1abs: v => nf(1).format(Math.abs(v)),
+  pct0: v => nf(0).format(v * 100) + '%', pct1: v => nf(1).format(v * 100) + '%',
+  pct0s: v => (v > 0 ? '+' : '−') + nf(0).format(Math.abs(v) * 100) + '%',
+  pct0abs: v => nf(0).format(Math.abs(v) * 100) + '%',
+  hour: v => String(v).padStart(2, '0') + ':00',
+  p: v => v < 0.01 ? '< 0.01' : nf(2).format(v),
+};
+document.querySelectorAll('[data-m]').forEach(el => {
+  const v = get(el.dataset.m);
+  if (v === undefined || v === null) { el.textContent = 'n/a'; return; }
+  const f = F[el.dataset.f];
+  el.textContent = (f ? f(v) : v) + (el.dataset.suffix || '');
+});
+
+const ERA = {free: 'Free', paid_pre_covid: 'Paid, pre-COVID', paid_covid: 'Paid, COVID'};
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const eraColor = () => ({free: css('--s1'), paid_pre_covid: css('--s2'), paid_covid: css('--s3')});
+const table = (id, head, rows, numeric = []) => {
+  const el = document.getElementById(id); if (!el) return;
+  el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th class="${numeric.includes(i) ? 'n' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr class="${r.best ? 'best' : ''}">` + (r.cells || r).map((c, i) => `<td class="${numeric.includes(i) ? 'n' : ''}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+};
+
+function layout(extra = {}) {
+  return Object.assign({
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    font: {family: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', size: 12, color: css('--text-2')},
+    margin: {l: 52, r: 16, t: 28, b: 40},
+    xaxis: {gridcolor: 'rgba(0,0,0,0)', linecolor: css('--grid'), tickcolor: css('--grid'), zeroline: false},
+    yaxis: {gridcolor: css('--grid'), zeroline: false, linecolor: 'rgba(0,0,0,0)'},
+    legend: {orientation: 'h', y: 1.14, x: 0, font: {color: css('--text-2')}},
+    hoverlabel: {bgcolor: css('--surface'), bordercolor: css('--border'), font: {color: css('--text')}},
+    bargap: 0.18,
+  }, extra);
+}
+const cfg = {displayModeBar: false, responsive: true};
+
+function draw() {
+  const C = eraColor();
+  // monthly sessions by era
+  const mo = S.monthly, eras = ['free', 'paid_pre_covid', 'paid_covid'];
+  Plotly.react('c-monthly', eras.map(e => {
+    const idx = mo.era.map((x, i) => x === e ? i : -1).filter(i => i >= 0);
+    return {type: 'bar', name: ERA[e], x: idx.map(i => mo.year_month[i]), y: idx.map(i => mo.sessions[i]),
+      marker: {color: C[e], line: {color: css('--surface'), width: 1}},
+      hovertemplate: '%{x}<br>%{y:,} sessions<extra>' + ERA[e] + '</extra>'};
+  }), layout({yaxis: {title: {text: 'sessions per month'}, gridcolor: css('--grid'), zeroline: false}, barmode: 'overlay'}), cfg);
+
+  // hourly profile
+  Plotly.react('c-hourly', ['free', 'paid_pre_covid', 'paid_covid'].map(e => ({
+    type: 'scatter', mode: 'lines', name: ERA[e], x: S.hourly[e].hour_of_day, y: S.hourly[e].avg_kw,
+    line: {color: C[e], width: 2, shape: 'spline', smoothing: 0.4},
+    hovertemplate: '%{x}:00 · %{y:.1f} kW<extra>' + ERA[e] + '</extra>'})),
+    layout({xaxis: {title: {text: 'hour of day'}, dtick: 3, linecolor: css('--grid'), gridcolor: 'rgba(0,0,0,0)'},
+            yaxis: {title: {text: 'average kW (workdays)'}, gridcolor: css('--grid'), zeroline: false}, hovermode: 'x unified'}), cfg);
+
+  // idle split
+  const it = M.analytics.idle_time_paid_era;
+  Plotly.react('c-idle', [
+    {type: 'bar', orientation: 'h', name: 'Charging', y: ['Avg session'], x: [it.avg_charge_hours], marker: {color: css('--s1')},
+     text: ['charging ' + it.avg_charge_hours.toFixed(1) + ' h'], textposition: 'inside', insidetextanchor: 'start', textfont: {color: '#fff'},
+     hovertemplate: 'Charging: %{x:.2f} h<extra></extra>'},
+    {type: 'bar', orientation: 'h', name: 'Idle (full, still plugged in)', y: ['Avg session'], x: [it.avg_plug_hours - it.avg_charge_hours],
+     marker: {color: css('--base')}, text: ['idle ' + (it.avg_plug_hours - it.avg_charge_hours).toFixed(1) + ' h'], textposition: 'inside',
+     insidetextanchor: 'start', textfont: {color: css('--text')}, hovertemplate: 'Idle: %{x:.2f} h<extra></extra>'}],
+    layout({barmode: 'stack', legend: {orientation: 'h', y: 1.3, x: 0, traceorder: 'normal'}, margin: {l: 10, r: 16, t: 30, b: 34}, yaxis: {visible: false},
+            xaxis: {title: {text: 'hours plugged in'}, gridcolor: css('--grid'), zeroline: false}}), cfg);
+
+  // stations
+  const st = S.stations;
+  Plotly.react('c-stations', [{type: 'bar', orientation: 'h', y: st.station_group, x: st.utilisation,
+    marker: {color: css('--s1')}, text: st.utilisation.map(v => (v * 100).toFixed(0) + '%'), textposition: 'outside', cliponaxis: false,
+    customdata: st.ports, hovertemplate: '%{y}: %{x:.1%} of workday charging<br>%{customdata} ports<extra></extra>'}],
+    layout({yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)'}, xaxis: {tickformat: '.0%', gridcolor: css('--grid'), zeroline: false},
+            margin: {l: 52, r: 48, t: 10, b: 30}}), cfg);
+
+  // model comparisons (one highlighted bar = the model, baselines recessive)
+  const bars = (id, title, items, unit) => Plotly.react(id, [{type: 'bar', orientation: 'h', y: items.map(i => i[0]), x: items.map(i => i[1]),
+    marker: {color: items.map(i => i[2] ? css('--s1') : css('--base'))}, text: items.map(i => i[1].toFixed(2) + ' ' + unit),
+    textposition: 'outside', cliponaxis: false, hovertemplate: '%{y}: MAE %{x:.2f} ' + unit + '<extra></extra>'}],
+    layout({title: {text: title, font: {size: 14, color: css('--text')}, x: 0}, yaxis: {autorange: 'reversed'},
+            xaxis: {title: {text: 'mean absolute error (' + unit + ')'}, gridcolor: css('--grid'), zeroline: false}, margin: {l: 150, r: 60, t: 40, b: 40}}), cfg);
+  const en = M.session_models.energy.test, sy = M.session_models.stay;
+  bars('c-energy', 'Energy per session (test: Sep 2019 - Mar 2020)', [
+    ['Driver request', en.baseline_driver_request.mae], ['Driver history mean', en.baseline_driver_history_mean.mae], ['LightGBM', en.lightgbm.mae, true]], 'kWh');
+  bars('c-stay', 'Time until unplug (test: last 25% of paid era)', [
+    ['Driver estimate', sy.baseline_driver_expected_departure.mae], ['Driver history mean', sy.baseline_driver_history_mean.mae], ['LightGBM', sy.lightgbm.mae, true]], 'h');
+
+  // DiD slope chart
+  const k = M.causal_pricing.effects.kwh_per_session.means;
+  Plotly.react('c-did', [
+    {type: 'scatter', mode: 'lines+markers+text', name: '2018 (no price change)', x: ['Feb-May', 'Jun-Sep'], y: [k.control_before, k.control_after],
+     line: {color: css('--base'), width: 2}, marker: {size: 9}, text: ['', '2018'], textposition: 'middle right', cliponaxis: false,
+     hovertemplate: '2018 %{x}: %{y:.2f} kWh<extra></extra>'},
+    {type: 'scatter', mode: 'lines+markers+text', name: '2019 (paid from 31 May)', x: ['Feb-May', 'Jun-Sep'], y: [k.treated_before, k.treated_after],
+     line: {color: css('--s2'), width: 2}, marker: {size: 9}, text: ['', '2019'], textposition: 'middle right', cliponaxis: false,
+     hovertemplate: '2019 %{x}: %{y:.2f} kWh<extra></extra>'}],
+    layout({yaxis: {title: {text: 'mean kWh per session'}, gridcolor: css('--grid'), zeroline: false}, margin: {l: 56, r: 64, t: 40, b: 40}}), cfg);
+
+  // forecast backtest
+  const b = S.backtest;
+  Plotly.react('c-forecast', [
+    {type: 'scatter', mode: 'lines', name: 'Actual', x: b.date_day, y: b.actual, line: {color: css('--text'), width: 1.6}},
+    {type: 'scatter', mode: 'lines', name: 'LightGBM forecast', x: b.date_day, y: b.lightgbm, line: {color: css('--s1'), width: 2}},
+    {type: 'scatter', mode: 'lines', name: 'Same day last week', x: b.date_day, y: b.seasonal_naive, line: {color: css('--base'), width: 1.5, dash: 'dot'}}],
+    layout({yaxis: {title: {text: 'kWh per workday'}, gridcolor: css('--grid'), zeroline: false}, hovermode: 'x unified'}), cfg);
+}
+
+// tables
+table('funnel', ['Layer', 'Rows'], [
+  ['raw (as downloaded)', F.int(M.data_quality.raw_rows)], ['staging', F.int(M.data_quality.staged_rows)],
+  ['fact table', F.int(M.data_quality.fact_rows)],
+  ['removed (duplicates, no meter reading)', F.int(M.data_quality.rows_removed) + ' (' + F.pct1(1 - M.data_quality.pct_rows_kept) + ')']], [1]);
+table('t-monthly', ['Month', 'Era', 'Sessions', 'kWh'], S.monthly.year_month.map((m, i) =>
+  [m, ERA[S.monthly.era[i]], F.int(S.monthly.sessions[i]), F.int(S.monthly.energy_kwh[i])]), [2, 3]);
+table('t-hourly', ['Hour', ...Object.keys(ERA).map(e => ERA[e] + ' kW')], S.hourly.free.hour_of_day.map((h, i) =>
+  [F.hour(h), ...Object.keys(ERA).map(e => F.num1(S.hourly[e].avg_kw[i]))]), [1, 2, 3]);
+table('t-power', ['Powertrain', 'Drivers', 'Sessions', 'kWh / session'], M.analytics.powertrain_mix.map(r =>
+  [r.powertrain, F.int(r.drivers), F.int(r.sessions), F.num1(r.avg_kwh)]), [1, 2, 3]);
+const cp = M.causal_pricing;
+table('t-did', ['Outcome', 'Effect', '95% CI', 'p'], Object.keys(cp.outcomes).map(o => {
+  const e = cp.effects[o]; const pct = o.startsWith('share') || o === 'sessions_per_workday';
+  const fmt = v => pct ? F.num2s(v) : F.num1s(v);
+  return {cells: [cp.outcomes[o], fmt(e.effect), fmt(e.ci95[0]) + ' to ' + fmt(e.ci95[1]), F.p(e.p_value)], best: e.p_value < 0.05};
+}), [1, 3]);
+const fs = M.forecast.scores, NAMES = {seasonal_naive: 'Same day last week', weekday_mean: 'Mean of last 4 same weekdays', ridge: 'Ridge regression', lightgbm: 'LightGBM'};
+table('t-forecast', ['Model', 'WAPE (workdays)', 'MAE kWh/day'], Object.keys(fs).map(k =>
+  ({cells: [NAMES[k], F.pct1(fs[k].wape_workdays), F.int(fs[k].mae_kwh_workdays)], best: k === M.forecast.best_model})), [1, 2]);
+table('t-segments', ['Persona', 'Drivers', 'Energy share', 'Sessions / week', 'kWh / session', 'Arrives', 'Request ÷ delivered', '% top-ups < 5 kWh'],
+  M.segments.segments.map(s => [s.label, F.int(s.drivers), F.pct0(s.share_of_energy), F.num1(s.sessions_per_active_week), F.num1(s.avg_kwh),
+    String(Math.floor(s.avg_arrival_hour)).padStart(2, '0') + ':' + String(Math.round((s.avg_arrival_hour % 1) * 60)).padStart(2, '0'),
+    F.num1(s.request_ratio) + '×', F.pct0(s.share_small_topups)]), [1, 2, 3, 4, 6, 7]);
+
+draw();
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+</script>
+</body>
+</html>
